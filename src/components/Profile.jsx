@@ -1,11 +1,176 @@
-import React from 'react'
+import { useEffect, useState } from 'react'
+import axios from 'axios'
+import { useDispatch, useSelector } from 'react-redux'
+import UserCard from './UserCard'
+import Spinner from './Spinner'
+import { BASE_URL } from '../utils/baseurl'
+import { getErrorMessage } from '../utils/getErrorMessage'
+import { addUser } from '../utils/userSlice'
+import { USERNAME_PATTERN, USERNAME_RULE } from '../utils/username'
+import UsernameField from './UsernameField'
 
-const Profile = () => {
+// mounted only once the user is known, so the fields start from real values
+const ProfileForm = ({ user }) => {
+  const dispatch = useDispatch();
+  const [firstName, setFirstName] = useState(user.firstName || "")
+  const [lastName, setLastName] = useState(user.lastName || "")
+  const [username, setUsername] = useState(user.username || "")
+  const [gender, setGender] = useState(user.gender || "")
+  const [about, setAbout] = useState(user.about || "")
+  const [photoUrl, setPhotoUrl] = useState(user.photoUrl || "")
+  const [age, setAge] = useState(String(user.age ?? ""))
+  const [skills, setSkills] = useState((user.skills || []).join(", "))
+  const [error, setError] = useState("")
+  const [toast, setToast] = useState("")
+  const [pending, setPending] = useState(false)
+
+  const skillList = skills.split(",").map((skill) => skill.trim()).filter(Boolean)
+  const text = {
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
+    about: about.trim(),
+    photoUrl: photoUrl.trim(),
+  }
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(""), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setError("");
+    setToast("");
+    if (!text.firstName) {
+      setError("First name is required");
+      return;
+    }
+    if (username && !USERNAME_PATTERN.test(username)) {
+      setError(USERNAME_RULE);
+      return;
+    }
+    setPending(true);
+    try {
+      // the server rejects the whole request if any other key is present
+      const body = { ...text, skills: skillList };
+      if (age !== "") body.age = Number(age);
+      if (gender) body.gender = gender; // the server rejects an empty string
+      if (username) body.username = username; // same here
+      const res = await axios.patch(BASE_URL + "/profile/edit", body, { withCredentials: true, timeout: 30000 });
+      dispatch(addUser(res.data.info));
+      setUsername(res.data.info.username || ""); // a cleared field shows the saved name again
+      setToast("Profile saved");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
-    <div>
-      Profile
+    <div className="flex flex-col md:flex-row items-center md:items-start justify-center gap-6 my-10">
+      <form onSubmit={handleSave} className="card card-border bg-base-300 w-full max-w-96">
+        <div className="card-body">
+          <h2 className="card-title justify-center">Edit Profile</h2>
+          <fieldset className="fieldset">
+            <legend className="fieldset-legend">First Name</legend>
+            <input
+              type="text"
+              className="input w-full"
+              aria-label="First Name"
+              required
+              maxLength={30}
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)} />
+          </fieldset>
+          <fieldset className="fieldset">
+            <legend className="fieldset-legend">Last Name</legend>
+            <input
+              type="text"
+              className="input w-full"
+              aria-label="Last Name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)} />
+          </fieldset>
+          <UsernameField
+            value={username}
+            onChange={setUsername}
+            hint={!user.username && <p className="label whitespace-normal text-warning">Choose a username so others can recognise you.</p>} />
+          <fieldset className="fieldset">
+            <legend className="fieldset-legend">Photo URL</legend>
+            <input
+              type="url"
+              className="input w-full"
+              aria-label="Photo URL"
+              value={photoUrl}
+              onChange={(e) => setPhotoUrl(e.target.value)} />
+          </fieldset>
+          <fieldset className="fieldset">
+            <legend className="fieldset-legend">Age</legend>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              className="input w-full"
+              aria-label="Age"
+              value={age}
+              onChange={(e) => setAge(e.target.value)} />
+          </fieldset>
+          <fieldset className="fieldset">
+            <legend className="fieldset-legend">Gender</legend>
+            <select
+              className="select w-full"
+              aria-label="Gender"
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}>
+              {/* a saved gender cannot be cleared through the API */}
+              <option value="" disabled={Boolean(user.gender)}>Select</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="others">Others</option>
+            </select>
+          </fieldset>
+          <fieldset className="fieldset">
+            <legend className="fieldset-legend">About</legend>
+            <textarea
+              className="textarea w-full"
+              aria-label="About"
+              value={about}
+              onChange={(e) => setAbout(e.target.value)} />
+          </fieldset>
+          <fieldset className="fieldset">
+            <legend className="fieldset-legend">Skills (comma separated)</legend>
+            <input
+              type="text"
+              className="input w-full"
+              aria-label="Skills"
+              value={skills}
+              onChange={(e) => setSkills(e.target.value)} />
+          </fieldset>
+          {error && <p role="alert" className="text-error font-semibold text-center text-sm">{error}</p>}
+          <div className="card-actions justify-center my-3">
+            <button type="submit" className="btn btn-primary" disabled={pending}>
+              {pending ? "Saving..." : "Save"}
+            </button>
+          </div>
+        </div>
+      </form>
+      <UserCard
+        user={{ ...user, ...text, username: username || user.username, gender, age, skills: skillList }}
+        showActions={false} />
+      {toast && (
+        <div className="toast toast-top toast-center z-10">
+          <div role="status" className="alert alert-success">{toast}</div>
+        </div>
+      )}
     </div>
   )
+}
+
+const Profile = () => {
+  const user = useSelector((store) => store.user)
+  return user ? <ProfileForm key={user._id} user={user} /> : <Spinner />
 }
 
 export default Profile

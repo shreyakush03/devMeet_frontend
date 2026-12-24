@@ -7,13 +7,13 @@ const userReducer = createSlice({
         addUser:(state,action)=>{
             return action.payload;
         },
-        removeUser:(state,action)=>{
+        removeUser:()=>{
             return null;
         }
     }
 })
 
-export const {addUser,removeUser } = userReducer.actions 
+export const {addUser,removeUser } = userReducer.actions
 
 
-export default userReducer.reducer; 
+export default userReducer.reducer;

@@ -1,65 +1,84 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import axios from 'axios'
-import { useDispatch } from 'react-redux'
-import { addUser } from '../utils/userSlice'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { BASE_URL } from '../utils/baseurl'
+import { getErrorMessage } from '../utils/getErrorMessage'
+import { useCompleteLogin } from '../utils/useCompleteLogin'
+import ResendVerification from './ResendVerification'
+import GoogleButton from './GoogleButton'
 
 const Login = () => {
-  const [emailId, setEmailid] = useState("shreya@gmail.com")
-  const [password, setPassword] = useState("Shreya@321")
+  const [emailId, setEmailid] = useState("")
+  const [password, setPassword] = useState("")
   const [error,setError] =  useState("")
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
+  const [pending, setPending] = useState(false)
+  const completeLogin = useCompleteLogin();
+  const notice = useLocation().state?.notice // e.g. sent here right after signing up
+  const [unverified, setUnverified] = useState("") // address waiting for verification
 
   // function that will actually make an api call to login
-  const handleLogin = async () => {
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+    setUnverified("");
+    setPending(true);
     try {
       const res = await axios.post(
         BASE_URL + "/login", {
-        emailId,
+        emailId: emailId.trim(),
         password
-      }, { withCredentials: true });
-      dispatch(addUser(res.data))
-      navigate("/")
+      }, { withCredentials: true, timeout: 30000 });
+      completeLogin(res.data)
     }
     catch (err) {
-      const errMsg = typeof err?.response?.data === 'string' 
-        ? err.response.data 
-        : (err?.response?.data?.message || err?.message || "Something went wrong");
-      setError(errMsg);
+      if (err.response?.status === 403 && err.response.data?.code === "EMAIL_NOT_VERIFIED") {
+        setUnverified(emailId.trim().toLowerCase());
+      }
+      setError(getErrorMessage(err));
+      setPending(false);
     }
   }
 
   return (
     <div className="flex items-center justify-center my-10">
-      <div className="card card-border bg-base-300 w-96 flex items-center justify-center">
+      <form onSubmit={handleLogin} className="card card-border bg-base-300 w-full max-w-96">
         <div className="card-body">
           <h2 className="card-title justify-center">Login</h2>
-          <fieldset className="fieldset w-68">
+          {notice && <p role="status" className="text-success text-sm text-center">{notice}</p>}
+          <fieldset className="fieldset">
             <legend className="fieldset-legend">Email Id</legend>
             <input
-              type="text"
-              className="input"
+              type="email"
+              className="input w-full"
+              aria-label="Email Id"
+              autoComplete="email"
+              required
               value={emailId}
               onChange={(e) => setEmailid(e.target.value)} />
           </fieldset>
           <fieldset className="fieldset">
             <legend className="fieldset-legend">Password</legend>
             <input
-              type="text"
-              className="input px-5"
+              type="password"
+              className="input w-full"
+              aria-label="Password"
+              autoComplete="current-password"
+              required
               value={password}
               onChange={(e) => setPassword(e.target.value)} />
           </fieldset>
-          <p className="text-red-500 font-semibold text-center text-sm">{error}</p>
+          {error && <p role="alert" className="text-error font-semibold text-center text-sm">{error}</p>}
+          {unverified && <ResendVerification key={unverified} emailId={unverified} />}
           <div className="card-actions justify-center my-3">
-            <button className="btn btn-primary" onClick={handleLogin}>Login</button>
+            <button type="submit" className="btn btn-primary" disabled={pending}>
+              {pending ? "Logging in..." : "Login"}
+            </button>
           </div>
+          <GoogleButton />
+          <p className="text-center">New here? <Link to="/signup" className="link link-primary">Sign up</Link></p>
         </div>
-      </div>
+      </form>
     </div>
-
   )
 }
 
