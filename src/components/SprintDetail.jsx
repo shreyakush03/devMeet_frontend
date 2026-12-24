@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import Avatar from "./Avatar";
@@ -6,6 +7,7 @@ import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
 import { BASE_URL } from "../utils/baseurl";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { removeInvitation } from "../utils/invitationsSlice";
 import { SPRINT_REQUEST, formatDate, partnerName, timeLeft } from "../utils/sprints";
 
 const MAX_CHECK_IN = 500;
@@ -267,6 +269,14 @@ const Leave = ({ sprint, pending, act }) => {
 
 const SprintView = ({ id }) => {
     const { sprint, loadError, actionError, pending, act, retry } = useSprint(id);
+    const dispatch = useDispatch();
+    const status = sprint?.status;
+
+    // answered here, or withdrawn meanwhile: the notification goes at once
+    useEffect(() => {
+        if (status && status !== "invited") dispatch(removeInvitation(id));
+    }, [id, status, dispatch]);
+
     const back = <Link to="/sprints" className="link text-sm self-start">All sprints</Link>;
 
     if (!sprint) {

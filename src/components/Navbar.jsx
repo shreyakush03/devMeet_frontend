@@ -6,6 +6,7 @@ import { BASE_URL } from '../utils/baseurl'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import { clearSession } from '../utils/clearSession'
 import Avatar from './Avatar'
+import Notifications from './Notifications'
 
 const links = [
   { to: "/profile", label: "Profile" },
@@ -45,9 +46,10 @@ const Navbar = () => {
         </div>
         {user && (<div className="flex items-center gap-2">
           <span className="hidden sm:inline">Welcome, {user.firstName}</span>
+          <Notifications onNavigate={closeMenu} />
 
           <div className="dropdown dropdown-end">
-            <div tabIndex={0} role="button" aria-label="Open menu" className="btn btn-ghost btn-circle mx-2 sm:mx-6">
+            <div tabIndex={0} role="button" aria-label="Open menu" className="btn btn-ghost btn-circle mr-2 sm:mr-6">
               <Avatar user={user} className="w-10 h-10" />
             </div>
             <ul
