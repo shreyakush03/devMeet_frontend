@@ -23,6 +23,16 @@ const ProfileForm = ({ user }) => {
   const [error, setError] = useState("")
   const [toast, setToast] = useState("")
   const [pending, setPending] = useState(false)
+  const [sprintRecord, setSprintRecord] = useState(user.sprintRecord)
+
+  // fetched again: the user from a login has none, and it changes as sprints end
+  useEffect(() => {
+    let ignore = false;
+    axios.get(BASE_URL + "/profile/view", { withCredentials: true, timeout: 30000 })
+      .then((res) => { if (!ignore && res.data?.sprintRecord) setSprintRecord(res.data.sprintRecord); })
+      .catch(() => {}); // the preview just keeps what it has
+    return () => { ignore = true; };
+  }, []);
 
   const skillList = skills.split(",").map((skill) => skill.trim()).filter(Boolean)
   const text = {
@@ -157,7 +167,7 @@ const ProfileForm = ({ user }) => {
         </div>
       </form>
       <UserCard
-        user={{ ...user, ...text, username: username || user.username, gender, age, skills: skillList }} />
+        user={{ ...user, ...text, username: username || user.username, gender, age, skills: skillList, sprintRecord }} />
       {toast && (
         <div className="toast toast-top toast-center z-10">
           <div role="status" className="alert alert-success">{toast}</div>

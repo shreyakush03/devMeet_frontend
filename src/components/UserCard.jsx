@@ -1,5 +1,6 @@
 import Avatar from "./Avatar";
 import SkillBadges from "./SkillBadges";
+import SprintRecord from "./SprintRecord";
 
 // how a user looks to others: used by the feed and by the preview on the profile page
 const UserCard = ({ user, className = "" }) => {
@@ -18,6 +19,7 @@ const UserCard = ({ user, className = "" }) => {
                         {[username && `@${username}`, gender].filter(Boolean).join(" · ")}
                     </p>
                 )}
+                <SprintRecord record={user.sprintRecord} />
                 {about && <p className="break-words grow-0">{about}</p>}
                 <SkillBadges skills={skills} />
             </div>

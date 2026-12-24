@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import Avatar from "./Avatar";
 import SkillBadges from "./SkillBadges";
+import SprintRecord from "./SprintRecord";
 import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
 import { BASE_URL } from "../utils/baseurl";
@@ -38,6 +39,7 @@ const RequestRow = ({ request }) => {
                     <h2 className="font-semibold break-all">{user.firstName} {user.lastName}</h2>
                     {user.username && <p className="text-sm opacity-70 break-all">@{user.username}</p>}
                     <SkillBadges skills={user.skills} />
+                    <SprintRecord record={user.sprintRecord} />
                 </div>
                 <div className="flex gap-2 ml-auto">
                     <button className="btn btn-sm btn-secondary" disabled={pending} onClick={() => review("rejected")}>Reject</button>

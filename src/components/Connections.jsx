@@ -1,6 +1,8 @@
 import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
 import SkillBadges from "./SkillBadges";
+import SprintRecord from "./SprintRecord";
 import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
 import { addConnections } from "../utils/connectionsSlice";
@@ -34,6 +36,8 @@ const Connections = () => {
                                         {details && <p>{details}</p>}
                                         {user.about && <p className="break-words">{user.about}</p>}
                                         <SkillBadges skills={user.skills} />
+                                        <SprintRecord record={user.sprintRecord} />
+                                        <Link to={`/sprints/new?with=${user._id}`} className="btn btn-sm btn-outline mt-2">Start a sprint</Link>
                                     </div>
                                 </div>
                             </li>

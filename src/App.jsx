@@ -11,6 +11,9 @@ import { Provider } from "react-redux";
 import appStore from "./utils/appStore";
 import Feed from "./components/Feed";
 import MyProjects from "./components/MyProjects";
+import Sprints from "./components/Sprints";
+import NewSprint from "./components/NewSprint";
+import SprintDetail from "./components/SprintDetail";
 function App() {
 
   return (
@@ -26,6 +29,9 @@ function App() {
               <Route path="/requests" element={<Requests />} />
               <Route path="/connections" element={<Connections />} />
               <Route path="/projects" element={<MyProjects />} />
+              <Route path="/sprints" element={<Sprints />} />
+              <Route path="/sprints/new" element={<NewSprint />} />
+              <Route path="/sprints/:id" element={<SprintDetail />} />
               <Route path="/check-email" element={<CheckEmail />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
             </Route>

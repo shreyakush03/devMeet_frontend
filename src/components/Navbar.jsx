@@ -12,6 +12,7 @@ const links = [
   { to: "/projects", label: "My Projects" },
   { to: "/requests", label: "Requests" },
   { to: "/connections", label: "Connections" },
+  { to: "/sprints", label: "Sprints" },
 ]
 
 // DaisyUI dropdowns stay open while focused
