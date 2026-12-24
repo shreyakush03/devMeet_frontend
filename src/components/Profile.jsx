@@ -157,8 +157,7 @@ const ProfileForm = ({ user }) => {
         </div>
       </form>
       <UserCard
-        user={{ ...user, ...text, username: username || user.username, gender, age, skills: skillList }}
-        showActions={false} />
+        user={{ ...user, ...text, username: username || user.username, gender, age, skills: skillList }} />
       {toast && (
         <div className="toast toast-top toast-center z-10">
           <div role="status" className="alert alert-success">{toast}</div>

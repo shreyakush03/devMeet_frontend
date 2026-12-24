@@ -9,6 +9,7 @@ import Avatar from './Avatar'
 
 const links = [
   { to: "/profile", label: "Profile" },
+  { to: "/projects", label: "My Projects" },
   { to: "/requests", label: "Requests" },
   { to: "/connections", label: "Connections" },
 ]

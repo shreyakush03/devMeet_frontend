@@ -10,6 +10,7 @@ import VerifyEmail from "./components/VerifyEmail";
 import { Provider } from "react-redux";
 import appStore from "./utils/appStore";
 import Feed from "./components/Feed";
+import MyProjects from "./components/MyProjects";
 function App() {
 
   return (
@@ -24,6 +25,7 @@ function App() {
               <Route path="/signup" element={<Signup />} />
               <Route path="/requests" element={<Requests />} />
               <Route path="/connections" element={<Connections />} />
+              <Route path="/projects" element={<MyProjects />} />
               <Route path="/check-email" element={<CheckEmail />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
             </Route>

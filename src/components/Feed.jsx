@@ -1,32 +1,24 @@
-import { useDispatch, useSelector } from "react-redux";
-import { addFeed, removeFeed } from "../utils/feedSlice";
-import { useLoad } from "../utils/useLoad";
-import UserCard from "./UserCard";
-import Spinner from "./Spinner";
-import ErrorState from "./ErrorState";
+import { Link, useSearchParams } from "react-router-dom";
+import DeveloperFeed from "./DeveloperFeed";
+import ProjectFeed from "./ProjectFeed";
 
+// the tab is in the URL, so that reloading and the back button keep it
 const Feed = () => {
-  const feed = useSelector((store) => store.feed)
-  const dispatch = useDispatch();
-  // always page 1: the server already leaves out users we have acted on
-  const { error, retry } = useLoad("/feed?page=1&limit=10", addFeed, feed === null);
+  const [searchParams] = useSearchParams();
+  const showProjects = searchParams.get("tab") === "projects";
 
-  if (!feed) {
-    return error ? <ErrorState message={error} onRetry={retry} /> : <Spinner />;
-  }
-
-  if (feed.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 my-20 text-center">
-        <p className="text-lg">No more developers to show right now.</p>
-        <button className="btn btn-outline" onClick={() => dispatch(removeFeed())}>Check again</button>
-      </div>
-    )
-  }
+  const renderTab = (to, label, active) => (
+    <Link to={to} aria-current={active ? "page" : undefined} className={`tab ${active ? "tab-active" : ""}`}>{label}</Link>
+  )
 
   return (
-    <div className="flex justify-center my-10">
-      <UserCard key={feed[0]._id} user={feed[0]} />
+    <div className="pt-8">
+      <h1 className="text-2xl font-bold text-center mb-4">Discover</h1>
+      <nav aria-label="Feed" className="tabs tabs-box w-fit mx-auto mb-6">
+        {renderTab("/", "Developers", !showProjects)}
+        {renderTab("/?tab=projects", "Projects", showProjects)}
+      </nav>
+      {showProjects ? <ProjectFeed /> : <DeveloperFeed />}
     </div>
   )
 }
