@@ -4,15 +4,19 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import Footer from './Footer'
 import Spinner from './Spinner'
 import ErrorState from './ErrorState'
+import AgeGate from './AgeGate'
 import { BASE_URL } from '../utils/baseurl'
 import { useDispatch, useSelector } from 'react-redux'
 import { addUser } from '../utils/userSlice'
 import { getErrorMessage } from '../utils/getErrorMessage'
+import { getAgeGate } from '../utils/age'
 import axios from 'axios'
 
 const PUBLIC_PATHS = ["/login", "/signup", "/check-email"]
 // an email link must work whether or not someone is signed in
 const OPEN_PATHS = ["/verify-email"]
+// usable before the age is given
+const AGELESS_PATHS = ["/password", "/verify-email"]
 
 // Only redirects users who were already logged in when the page opened;
 // after submitting the form, Login and Signup choose where to go.
@@ -57,6 +61,11 @@ const Body = () => {
 
     const renderPage = () => {
         const path = pathname.replace(/\/+$/, "").toLowerCase()
+        // before anything else, so no page under the gate mounts and makes requests
+        const gate = userData && getAgeGate(userData)
+        if (gate === "underage" || (gate === "missing" && !AGELESS_PATHS.includes(path))) {
+            return <AgeGate reason={gate} user={userData} />
+        }
         if (OPEN_PATHS.includes(path)) return <Outlet />
         if (!userData && !authChecked) {
             return error ? <ErrorState message={error} onRetry={retry} /> : <Spinner />

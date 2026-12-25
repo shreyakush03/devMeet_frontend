@@ -7,6 +7,7 @@ import { useCompleteLogin } from '../utils/useCompleteLogin'
 import { useUsernameAvailability } from '../utils/useUsernameAvailability'
 import { USERNAME_PATTERN, USERNAME_RULE } from '../utils/username'
 import { isStrongPassword, PASSWORD_RULE } from '../utils/password'
+import { getAgeProblem } from '../utils/age'
 import UsernameField from './UsernameField'
 import GoogleButton from './GoogleButton'
 
@@ -18,16 +19,18 @@ const fields = [
 ]
 
 // same rules as the backend (validator.isEmail)
-const validate = ({ firstName, lastName, username, emailId, password }) => {
+const validate = ({ firstName, lastName, username, age, emailId, password }) => {
   if (!firstName || !lastName) return "Enter your first and last name";
   if (!USERNAME_PATTERN.test(username)) return USERNAME_RULE;
+  const ageProblem = getAgeProblem(age);
+  if (ageProblem) return ageProblem;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailId)) return "Enter a valid email";
   if (!isStrongPassword(password)) return PASSWORD_RULE;
   return "";
 }
 
 const Signup = () => {
-  const [form, setForm] = useState({ firstName: "", lastName: "", username: "", emailId: "", password: "" })
+  const [form, setForm] = useState({ firstName: "", lastName: "", username: "", age: "", emailId: "", password: "" })
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   const navigate = useNavigate();
@@ -40,6 +43,7 @@ const Signup = () => {
       firstName: form.firstName.trim(),
       lastName: form.lastName.trim(),
       username: form.username,
+      age: form.age.trim(),
       emailId: form.emailId.trim().toLowerCase(),
       password: form.password,
     };
@@ -49,7 +53,7 @@ const Signup = () => {
 
     setPending(true);
     try {
-      const res = await axios.post(BASE_URL + "/signup", data, { withCredentials: true, timeout: 30000 });
+      const res = await axios.post(BASE_URL + "/signup", { ...data, age: Number(data.age) }, { withCredentials: true, timeout: 30000 });
       if (res.data?.verificationRequired) {
         // the account can't be used until the emailed link is opened
         navigate("/check-email", { state: { emailId: data.emailId } });
@@ -97,6 +101,7 @@ const Signup = () => {
                 {availability.message}
               </p>
             )} />
+          {renderField({ name: "age", label: "Age", type: "text", inputMode: "numeric", required: true })}
           {fields.slice(2).map(renderField)}
           {error && <p role="alert" className="text-error font-semibold text-center text-sm">{error}</p>}
           <div className="card-actions justify-center my-3">

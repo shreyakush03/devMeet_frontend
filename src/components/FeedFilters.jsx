@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { splitSkills } from "../utils/feedFilters";
+import { getAgeProblem, MAX_AGE, MIN_AGE } from "../utils/age";
 
 const GENDERS = { male: "Male", female: "Female", others: "Others" };
 
@@ -12,11 +13,9 @@ const toDraft = (filters) => ({
     maxAge: /^\d+$/.test(filters.maxAge) ? filters.maxAge : "",
 });
 
-const isAge = (value) => /^\d+$/.test(value) && Number(value) >= 18 && Number(value) <= 100;
-
 const findProblem = ({ skills, minAge, maxAge }) => {
     if (splitSkills(skills).length > 10) return "Choose at most 10 skills";
-    if ((minAge && !isAge(minAge)) || (maxAge && !isAge(maxAge))) return "Ages must be whole numbers from 18 to 100";
+    if ([minAge, maxAge].some((age) => age && getAgeProblem(age))) return `Ages must be whole numbers from ${MIN_AGE} to ${MAX_AGE}`;
     if (minAge && maxAge && Number(minAge) > Number(maxAge)) return "Minimum age cannot be more than maximum age";
     return "";
 };

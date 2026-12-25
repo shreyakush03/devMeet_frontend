@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BASE_URL } from '../utils/baseurl'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import { clearSession } from '../utils/clearSession'
+import { getAgeGate } from '../utils/age'
 import Avatar from './Avatar'
 import Notifications from './Notifications'
 
@@ -46,7 +47,8 @@ const Navbar = () => {
         </div>
         {user && (<div className="flex items-center gap-2">
           <span className="hidden sm:inline">Welcome, {user.firstName}</span>
-          <Notifications onNavigate={closeMenu} />
+          {/* its requests are refused until the age is settled */}
+          {!getAgeGate(user) && <Notifications onNavigate={closeMenu} />}
 
           <div className="dropdown dropdown-end">
             <div tabIndex={0} role="button" aria-label="Open menu" className="btn btn-ghost btn-circle mr-2 sm:mr-6">

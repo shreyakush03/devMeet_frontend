@@ -9,6 +9,7 @@ import { getErrorMessage } from '../utils/getErrorMessage'
 import { addUser } from '../utils/userSlice'
 import { USERNAME_PATTERN, USERNAME_RULE } from '../utils/username'
 import UsernameField from './UsernameField'
+import { getAgeProblem } from '../utils/age'
 
 // mounted only once the user is known, so the fields start from real values
 const ProfileForm = ({ user }) => {
@@ -61,11 +62,15 @@ const ProfileForm = ({ user }) => {
       setError(USERNAME_RULE);
       return;
     }
+    const ageProblem = getAgeProblem(age);
+    if (ageProblem) {
+      setError(ageProblem);
+      return;
+    }
     setPending(true);
     try {
       // the server rejects the whole request if any other key is present
-      const body = { ...text, skills: skillList };
-      if (age !== "") body.age = Number(age);
+      const body = { ...text, age: Number(age), skills: skillList };
       if (gender) body.gender = gender; // the server rejects an empty string
       if (username) body.username = username; // same here
       const res = await axios.patch(BASE_URL + "/profile/edit", body, { withCredentials: true, timeout: 30000 });
@@ -120,11 +125,11 @@ const ProfileForm = ({ user }) => {
           <fieldset className="fieldset">
             <legend className="fieldset-legend">Age</legend>
             <input
-              type="number"
-              min="1"
-              step="1"
+              type="text"
+              inputMode="numeric"
               className="input w-full"
               aria-label="Age"
+              aria-required="true"
               value={age}
               onChange={(e) => setAge(e.target.value)} />
           </fieldset>
