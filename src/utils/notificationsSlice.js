@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { chatRead } from "./chatReads";
 
 // what the bell shows: {data, total}, or null until fetched
 const notificationsSlice = createSlice({
@@ -13,6 +14,14 @@ const notificationsSlice = createSlice({
             return { data, total: state.total - 1 };
         },
         clearNotifications: () => null,
+    },
+    extraReducers: (builder) => {
+        // one notification per conversation, with the sender's id
+        builder.addCase(chatRead, (state, action) => {
+            const data = state?.data.filter((item) => item.type !== "message" || item._id !== action.payload);
+            if (!data || data.length === state.data.length) return state;
+            return { data, total: state.total - 1 };
+        });
     }
 });
 

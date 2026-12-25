@@ -9,6 +9,7 @@ import Spinner from "./Spinner";
 import { addConnections } from "../utils/connectionsSlice";
 import { useChatMessages } from "../utils/useChatMessages";
 import { useLoad } from "../utils/useLoad";
+import { useMarkRead } from "../utils/useMarkRead";
 
 const NotConnected = ({ message }) => (
     <div className="text-center my-6">
@@ -20,6 +21,7 @@ const NotConnected = ({ message }) => (
 const Conversation = ({ partner }) => {
     const myId = useSelector((store) => store.user?._id);
     const { messages, error, retry, forbidden, send, ...older } = useChatMessages(partner._id);
+    useMarkRead(partner._id, forbidden ? null : messages);
 
     if (!messages) {
         if (forbidden) return <NotConnected message={forbidden} />;

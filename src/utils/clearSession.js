@@ -3,6 +3,7 @@ import { removeFeed } from "./feedSlice";
 import { clearRequests } from "./requestsSlice";
 import { clearConnections } from "./connectionsSlice";
 import { clearNotifications } from "./notificationsSlice";
+import { clearUnread } from "./unreadSlice";
 
 // wipe everything belonging to the signed in user
 export const clearSession = (dispatch) => {
@@ -11,4 +12,5 @@ export const clearSession = (dispatch) => {
     dispatch(clearRequests());
     dispatch(clearConnections());
     dispatch(clearNotifications());
+    dispatch(clearUnread());
 };

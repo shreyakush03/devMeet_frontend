@@ -7,15 +7,19 @@ import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
 import { addConnections } from "../utils/connectionsSlice";
 import { useLoad } from "../utils/useLoad";
+import { useUnreadCounts } from "../utils/useUnreadCounts";
 
 const Connections = () => {
     const connections = useSelector((store) => store.connections);
     const { error, retry } = useLoad("/user/connection", addConnections);
+    const unread = useUnreadCounts();
 
     if (error) return <ErrorState message={error} onRetry={retry} />;
     if (!connections) return <Spinner />;
 
-    const users = connections.filter(Boolean); // null if that account was deleted
+    // null if that account was deleted; those with unread messages come first
+    const users = connections.filter(Boolean)
+        .sort((a, b) => Boolean(unread?.[b._id]) - Boolean(unread?.[a._id]));
 
     return (
         <div className="w-full max-w-2xl mx-auto my-10">
@@ -26,6 +30,7 @@ const Connections = () => {
                 <ul className="flex flex-col gap-3">
                     {users.map((user) => {
                         const details = [user.age, user.gender].filter(Boolean).join(", ");
+                        const count = unread?.[user._id] || 0;
                         return (
                             <li key={user._id} className="card bg-base-200 shadow-sm">
                                 <div className="card-body p-4 flex-row items-center gap-4">
@@ -38,7 +43,15 @@ const Connections = () => {
                                         <SkillBadges skills={user.skills} />
                                         <SprintRecord record={user.sprintRecord} />
                                         <div className="flex flex-wrap gap-2 mt-2">
-                                            <Link to={`/chat/${user._id}`} className="btn btn-sm btn-primary">Message</Link>
+                                            <Link to={`/chat/${user._id}`} className="btn btn-sm btn-primary">
+                                                Message
+                                                {count > 0 && (
+                                                    <>
+                                                        <span aria-hidden="true" className="badge badge-sm badge-secondary">{count > 99 ? "99+" : count}</span>
+                                                        <span className="sr-only">, {count} unread {count === 1 ? "message" : "messages"}</span>
+                                                    </>
+                                                )}
+                                            </Link>
                                             <Link to={`/sprints/new?with=${user._id}`} className="btn btn-sm btn-outline">Start a sprint</Link>
                                         </div>
                                     </div>

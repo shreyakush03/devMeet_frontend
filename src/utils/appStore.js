@@ -6,6 +6,7 @@ import feedReducer from "./feedSlice"
 import requestsReducer from "./requestsSlice";
 import connectionsReducer from "./connectionsSlice";
 import notificationsReducer from "./notificationsSlice";
+import unreadReducer from "./unreadSlice";
 
 const appStore = configureStore({
     reducer: {
@@ -14,6 +15,7 @@ const appStore = configureStore({
         requests: requestsReducer,
         connections: connectionsReducer,
         notifications: notificationsReducer,
+        unread: unreadReducer,
     }
 })
 

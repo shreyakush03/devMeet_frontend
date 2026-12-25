@@ -1,11 +1,8 @@
-import { useEffect } from "react";
+import { useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useLocation } from "react-router-dom";
-import axios from "axios";
-import { BASE_URL } from "../utils/baseurl";
+import { Link, useLocation, useMatch } from "react-router-dom";
 import { setNotifications } from "../utils/notificationsSlice";
-
-const POLL_MS = 60 * 1000;
+import { usePoll } from "../utils/usePoll";
 
 // where each kind leads, and what it says after the name
 const KINDS = {
@@ -13,6 +10,7 @@ const KINDS = {
     sprintAccepted: { path: ({ _id }) => "/sprints/" + _id, text: () => "accepted your sprint invitation" },
     sprintDeclined: { path: ({ _id }) => "/sprints/" + _id, text: () => "declined your sprint invitation" },
     connectionRequest: { path: () => "/requests", text: () => "wants to connect" },
+    message: { path: ({ _id }) => "/chat/" + _id, text: ({ count }) => (count > 1 ? `sent you ${count} messages` : "sent you a message") },
 };
 
 // a bell with what is waiting for the user, and the answers to their invitations
@@ -21,34 +19,21 @@ const Notifications = ({ onNavigate }) => {
     const { pathname } = useLocation();
     const notifications = useSelector((store) => store.notifications);
 
-    // on every page change, on return to the window, and each minute while it is visible
-    useEffect(() => {
-        let latest = 0; // only the newest request counts, and none after leaving
-        const load = async () => {
-            if (document.hidden) return;
-            const request = ++latest;
-            try {
-                const res = await axios.get(BASE_URL + "/notifications", { withCredentials: true, timeout: 30000 });
-                if (request === latest && Array.isArray(res.data?.data)) dispatch(setNotifications(res.data));
-            } catch {
-                // in the background: keep what is shown and try again next time
-            }
-        };
-        load();
-        const timer = setInterval(load, POLL_MS);
-        window.addEventListener("focus", load);
-        document.addEventListener("visibilitychange", load);
-        return () => {
-            latest = -1;
-            clearInterval(timer);
-            window.removeEventListener("focus", load);
-            document.removeEventListener("visibilitychange", load);
-        };
-    }, [pathname, dispatch]);
+    const openChat = useMatch("/chat/:userId")?.params.userId;
 
+    // also on every page change
+    const store = useCallback((body, isStale) => {
+        const data = body.data.filter((item) => item.type !== "message" || !isStale(item._id));
+        dispatch(setNotifications({ data, total: body.total - (body.data.length - data.length) }));
+    }, [dispatch]);
+    usePoll("/notifications", store, pathname);
+
+    // the open chat is being read, so it is not news
+    const all = notifications?.data || [];
+    const unseen = all.filter((item) => item.type !== "message" || item._id !== openChat);
     // a kind added to the server later is skipped until this page knows it
-    const data = (notifications?.data || []).filter((item) => KINDS[item.type]);
-    const total = notifications?.total || 0;
+    const data = unseen.filter((item) => KINDS[item.type]);
+    const total = (notifications?.total || 0) - (all.length - unseen.length);
     const summary = total ? `${total} new` : "No new notifications";
 
     return (
