@@ -8,6 +8,7 @@ import connectionsReducer from "./connectionsSlice";
 import notificationsReducer from "./notificationsSlice";
 import unreadReducer from "./unreadSlice";
 import hiddenReducer from "./safetySlice";
+import suspendedReducer, { markSuspended } from "./suspendedSlice";
 import { pruneHidden } from "./pruneHidden";
 
 const reducer = combineReducers({
@@ -18,6 +19,7 @@ const reducer = combineReducers({
     notifications: notificationsReducer,
     unread: unreadReducer,
     hidden: hiddenReducer,
+    suspended: suspendedReducer,
 });
 
 const appStore = configureStore({
@@ -26,9 +28,13 @@ const appStore = configureStore({
 
 // Session expiry: a 401 while signed in clears everything and Body's guard redirects to /login.
 // With no user (the first /profile/view) there is nothing to clear.
+// A suspended account is told why, signed in or not. Marked after clearing, which would reset it
 axios.interceptors.response.use(undefined, (error) => {
     if (error.response?.status === 401 && appStore.getState().user) {
         clearSession(appStore.dispatch);
+    }
+    if (error.response?.status === 401 && error.response.data?.code === "ACCOUNT_SUSPENDED") {
+        appStore.dispatch(markSuspended(error.response.data.message));
     }
     return Promise.reject(error);
 });

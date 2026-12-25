@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import axios from 'axios'
+import { useDispatch } from 'react-redux'
 import { BASE_URL } from '../utils/baseurl'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import { loadGoogleScript } from '../utils/loadGoogleScript'
 import { useCompleteLogin } from '../utils/useCompleteLogin'
+import { clearSuspended } from '../utils/suspendedSlice'
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
@@ -13,6 +15,7 @@ let initialized = false
 
 const GoogleSignIn = () => {
   const completeLogin = useCompleteLogin()
+  const dispatch = useDispatch()
   const container = useRef(null)
   const busy = useRef(false)
   const [error, setError] = useState("")
@@ -27,6 +30,7 @@ const GoogleSignIn = () => {
       if (busy.current) return;
       busy.current = true;
       setError("");
+      dispatch(clearSuspended());
       setPending(true);
       try {
         const res = await axios.post(BASE_URL + "/auth/google", { credential }, { withCredentials: true, timeout: 30000 });
@@ -65,7 +69,7 @@ const GoogleSignIn = () => {
     render();
 
     return () => { ignore = true; };
-  }, [attempt, completeLogin]);
+  }, [attempt, completeLogin, dispatch]);
 
   const retry = () => {
     setError("")

@@ -5,6 +5,7 @@ import { clearConnections } from "./connectionsSlice";
 import { clearNotifications } from "./notificationsSlice";
 import { clearUnread } from "./unreadSlice";
 import { clearHidden } from "./safetySlice";
+import { clearSuspended } from "./suspendedSlice";
 
 let sessionEndCount = 0;
 export const getSessionEndCount = () => sessionEndCount;
@@ -19,4 +20,5 @@ export const clearSession = (dispatch) => {
     dispatch(clearNotifications());
     dispatch(clearUnread());
     dispatch(clearHidden());
+    dispatch(clearSuspended());
 };

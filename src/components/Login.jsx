@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import axios from 'axios'
+import { useDispatch, useSelector } from 'react-redux'
 import { Link, useLocation } from 'react-router-dom'
 import { BASE_URL } from '../utils/baseurl'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import { useCompleteLogin } from '../utils/useCompleteLogin'
+import { clearSuspended } from '../utils/suspendedSlice'
 import ResendVerification from './ResendVerification'
 import GoogleButton from './GoogleButton'
 
@@ -13,6 +15,8 @@ const Login = () => {
   const [error,setError] =  useState("")
   const [pending, setPending] = useState(false)
   const completeLogin = useCompleteLogin();
+  const dispatch = useDispatch();
+  const suspended = useSelector((store) => store.suspended) // why the last session ended
   const notice = useLocation().state?.notice // e.g. sent here right after signing up
   const [unverified, setUnverified] = useState("") // address waiting for verification
 
@@ -21,6 +25,7 @@ const Login = () => {
     e.preventDefault();
     setError("");
     setUnverified("");
+    dispatch(clearSuspended());
     setPending(true);
     try {
       const res = await axios.post(
@@ -68,7 +73,7 @@ const Login = () => {
               onChange={(e) => setPassword(e.target.value)} />
             <Link to="/forgot-password" state={{ emailId }} className="link link-primary justify-self-end">Forgot password?</Link>
           </fieldset>
-          {error && <p role="alert" className="text-error font-semibold text-center text-sm">{error}</p>}
+          {(error || suspended) && <p role="alert" className="text-error font-semibold text-center text-sm">{error || suspended}</p>}
           {unverified && <ResendVerification key={unverified} emailId={unverified} />}
           <div className="card-actions justify-center my-3">
             <button type="submit" className="btn btn-primary" disabled={pending}>
