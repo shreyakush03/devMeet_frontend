@@ -14,6 +14,7 @@ import MyProjects from "./components/MyProjects";
 import Sprints from "./components/Sprints";
 import NewSprint from "./components/NewSprint";
 import SprintDetail from "./components/SprintDetail";
+import Chat from "./components/Chat";
 function App() {
 
   return (
@@ -28,6 +29,7 @@ function App() {
               <Route path="/signup" element={<Signup />} />
               <Route path="/requests" element={<Requests />} />
               <Route path="/connections" element={<Connections />} />
+              <Route path="/chat/:userId" element={<Chat />} />
               <Route path="/projects" element={<MyProjects />} />
               <Route path="/sprints" element={<Sprints />} />
               <Route path="/sprints/new" element={<NewSprint />} />

@@ -37,7 +37,10 @@ const Connections = () => {
                                         {user.about && <p className="break-words">{user.about}</p>}
                                         <SkillBadges skills={user.skills} />
                                         <SprintRecord record={user.sprintRecord} />
-                                        <Link to={`/sprints/new?with=${user._id}`} className="btn btn-sm btn-outline mt-2">Start a sprint</Link>
+                                        <div className="flex flex-wrap gap-2 mt-2">
+                                            <Link to={`/chat/${user._id}`} className="btn btn-sm btn-primary">Message</Link>
+                                            <Link to={`/sprints/new?with=${user._id}`} className="btn btn-sm btn-outline">Start a sprint</Link>
+                                        </div>
                                     </div>
                                 </div>
                             </li>
