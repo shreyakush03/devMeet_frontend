@@ -1,4 +1,4 @@
-import { configureStore } from "@reduxjs/toolkit";
+import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import axios from "axios";
 import { clearSession } from "./clearSession";
 import userReducer from "./userSlice";
@@ -7,16 +7,21 @@ import requestsReducer from "./requestsSlice";
 import connectionsReducer from "./connectionsSlice";
 import notificationsReducer from "./notificationsSlice";
 import unreadReducer from "./unreadSlice";
+import hiddenReducer from "./safetySlice";
+import { pruneHidden } from "./pruneHidden";
+
+const reducer = combineReducers({
+    user: userReducer,
+    feed: feedReducer,
+    requests: requestsReducer,
+    connections: connectionsReducer,
+    notifications: notificationsReducer,
+    unread: unreadReducer,
+    hidden: hiddenReducer,
+});
 
 const appStore = configureStore({
-    reducer: {
-        user: userReducer,
-        feed: feedReducer,
-        requests: requestsReducer,
-        connections: connectionsReducer,
-        notifications: notificationsReducer,
-        unread: unreadReducer,
-    }
+    reducer: (state, action) => pruneHidden(reducer(state, action), action),
 })
 
 // Session expiry: a 401 while signed in clears everything and Body's guard redirects to /login.

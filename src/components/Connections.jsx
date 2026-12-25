@@ -1,6 +1,7 @@
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
+import SafetyActions from "./SafetyActions";
 import SkillBadges from "./SkillBadges";
 import SprintRecord from "./SprintRecord";
 import Spinner from "./Spinner";
@@ -55,6 +56,7 @@ const Connections = () => {
                                             <Link to={`/sprints/new?with=${user._id}`} className="btn btn-sm btn-outline">Start a sprint</Link>
                                         </div>
                                     </div>
+                                    <SafetyActions user={user} connected className="self-start" />
                                 </div>
                             </li>
                         )

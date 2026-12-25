@@ -170,8 +170,9 @@ const ProfileForm = ({ user }) => {
               {pending ? "Saving..." : "Save"}
             </button>
           </div>
-          <p className="text-center">
+          <p className="flex flex-wrap justify-center gap-x-4 gap-y-2">
             <Link to="/password" className="link link-primary">{user.hasPassword === false ? "Set a password" : "Change password"}</Link>
+            <Link to="/blocked" className="link link-primary">Blocked users</Link>
           </p>
         </div>
       </form>

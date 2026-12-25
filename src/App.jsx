@@ -18,6 +18,7 @@ import Sprints from "./components/Sprints";
 import NewSprint from "./components/NewSprint";
 import SprintDetail from "./components/SprintDetail";
 import Chat from "./components/Chat";
+import BlockedUsers from "./components/BlockedUsers";
 function App() {
 
   return (
@@ -30,6 +31,7 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/password" element={<Password />} />
+              <Route path="/blocked" element={<BlockedUsers />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/requests" element={<Requests />} />
               <Route path="/connections" element={<Connections />} />

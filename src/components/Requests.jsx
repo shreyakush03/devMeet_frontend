@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 import axios from "axios";
 import Avatar from "./Avatar";
+import SafetyActions from "./SafetyActions";
 import SkillBadges from "./SkillBadges";
 import SprintRecord from "./SprintRecord";
 import Spinner from "./Spinner";
@@ -44,6 +45,7 @@ const RequestRow = ({ request }) => {
                     <SkillBadges skills={user.skills} />
                     <SprintRecord record={user.sprintRecord} />
                 </div>
+                <SafetyActions user={user} className="self-start" />
                 <div className="flex gap-2 ml-auto">
                     <button className="btn btn-sm btn-secondary" disabled={pending} onClick={() => review("rejected")}>Reject</button>
                     <button className="btn btn-sm btn-primary" disabled={pending} onClick={() => review("accepted")}>Accept</button>

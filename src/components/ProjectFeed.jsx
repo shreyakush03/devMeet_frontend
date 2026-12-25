@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
 import axios from "axios";
 import Avatar from "./Avatar";
 import ProjectCard from "./ProjectCard";
+import SafetyActions from "./SafetyActions";
 import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
 import { BASE_URL } from "../utils/baseurl";
@@ -14,7 +16,7 @@ const fetchPage = async (before) => {
     return res.data;
 }
 
-const Owner = ({ owner, isConnection }) => (
+const Owner = ({ owner, isConnection, isMine }) => (
     <div className="flex items-center gap-3">
         <Avatar user={owner} className="w-10 h-10" />
         <div className="flex-1 min-w-0">
@@ -22,6 +24,7 @@ const Owner = ({ owner, isConnection }) => (
             {owner.username && <p className="text-sm opacity-70 break-all">@{owner.username}</p>}
         </div>
         <span className={`badge badge-soft shrink-0 ${isConnection ? "badge-primary" : ""}`}>{isConnection ? "Connection" : "Public"}</span>
+        {!isMine && <SafetyActions user={owner} connected={isConnection} />}
     </div>
 )
 
@@ -32,6 +35,8 @@ const ProjectFeed = () => {
     const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
+    const myId = useSelector((store) => store.user?._id);
+    const hidden = useSelector((store) => store.hidden);
 
     useEffect(() => {
         let ignore = false;
@@ -66,9 +71,11 @@ const ProjectFeed = () => {
 
     if (!projects) return error ? <ErrorState message={error} onRetry={retry} /> : <Spinner />;
 
+    const shown = projects.filter((project) => !hidden[project.owner._id]);
+
     return (
         <div className="w-full max-w-2xl mx-auto pb-10">
-            {projects.length === 0 && !nextCursor ? (
+            {shown.length === 0 && !nextCursor ? (
                 <div className="card bg-base-200 shadow-sm">
                     <div className="card-body items-center text-center gap-4">
                         <h2 className="card-title">No projects yet</h2>
@@ -82,11 +89,11 @@ const ProjectFeed = () => {
                         <Link to="/projects" className="btn btn-sm btn-outline">Share a project</Link>
                     </div>
                     <ul className="flex flex-col gap-4">
-                        {projects.map((project) => (
+                        {shown.map((project) => (
                             <ProjectCard
                                 key={project._id}
                                 project={project}
-                                header={<Owner owner={project.owner} isConnection={project.isConnection} />} />
+                                header={<Owner owner={project.owner} isConnection={project.isConnection} isMine={project.owner._id === myId} />} />
                         ))}
                     </ul>
                 </>

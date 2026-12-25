@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import Avatar from "./Avatar";
 import ChatComposer from "./ChatComposer";
 import ChatMessages from "./ChatMessages";
 import ErrorState from "./ErrorState";
+import SafetyActions from "./SafetyActions";
 import Spinner from "./Spinner";
 import { addConnections } from "../utils/connectionsSlice";
 import { useChatMessages } from "../utils/useChatMessages";
@@ -42,10 +43,14 @@ const ChatView = ({ userId }) => {
     const connections = useSelector((store) => store.connections);
     // null entries are deleted accounts
     const partner = connections?.find((user) => user?._id === userId);
-    const { error, retry } = useLoad("/user/connection", addConnections, !partner);
+    const hidden = useSelector((store) => Boolean(store.hidden[userId]));
+    const { error, retry } = useLoad("/user/connection", addConnections, !partner && !hidden);
 
     // the list we came from may have been scrolled down
     useEffect(() => { window.scrollTo(0, 0); }, []);
+
+    // just blocked or removed
+    if (hidden) return <Navigate to="/connections" replace />;
 
     if (!partner) {
         if (error) return <ErrorState message={error} onRetry={retry} />;
@@ -61,10 +66,11 @@ const ChatView = ({ userId }) => {
                     <span aria-hidden="true">&larr;</span>
                 </Link>
                 <Avatar user={partner} className="w-10 h-10" />
-                <div className="min-w-0">
+                <div className="flex-1 min-w-0">
                     <h1 className="font-semibold truncate">{partner.firstName} {partner.lastName}</h1>
                     {partner.username && <p className="text-sm opacity-70 truncate">@{partner.username}</p>}
                 </div>
+                <SafetyActions user={partner} connected />
             </div>
             <Conversation partner={partner} />
         </div>

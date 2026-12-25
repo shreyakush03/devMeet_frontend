@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import axios from "axios";
 import UserCard from "./UserCard";
+import SafetyActions from "./SafetyActions";
 import { BASE_URL } from "../utils/baseurl";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { removeUserFromFeed } from "../utils/feedSlice";
@@ -25,6 +26,14 @@ const FeedDeck = ({ users, onDecided }) => {
     const sectionRef = useRef(null);
     const startX = useRef(null);
     const busy = useRef(false); // state would be too late to stop a fast double press
+    const [shownId, setShownId] = useState(user._id);
+
+    // the card can also go without a decision, when its person is blocked
+    if (shownId !== user._id) {
+        setShownId(user._id);
+        setError("");
+        setCanSkip(false);
+    }
 
     const showNext = () => {
         setError("");
@@ -61,6 +70,8 @@ const FeedDeck = ({ users, onDecided }) => {
     useEffect(() => {
         const onKeyDown = (e) => {
             if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+            // the options menu and dialogs use the keys themselves
+            if (e.target.closest?.("[data-safety]") || document.querySelector("dialog[open]")) return;
             // leave the arrow keys alone while something else on the page has focus
             if (e.target !== document.body && !sectionRef.current?.contains(e.target)) return;
             if (e.key === "ArrowLeft") decide("ignored");
@@ -109,7 +120,11 @@ const FeedDeck = ({ users, onDecided }) => {
     const isBusy = Boolean(leaving);
 
     return (
-        <section ref={sectionRef} aria-label="Developers to connect with" className="flex flex-col items-center gap-8">
+        <section ref={sectionRef} data-focus-after-removal aria-label="Developers to connect with" className="flex flex-col items-center gap-8">
+            {/* outside the card, so that using it never starts a swipe */}
+            <div className="flex justify-end w-full max-w-96 -mb-6">
+                <SafetyActions key={user._id} user={user} disabled={isBusy} />
+            </div>
             <div className="relative w-full max-w-96 h-[30rem]">
                 {nextUser && (
                     <div key={nextUser._id} className="absolute inset-0 scale-95 translate-y-7 opacity-60" aria-hidden="true" inert>
