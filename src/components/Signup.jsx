@@ -6,6 +6,7 @@ import { getErrorMessage } from '../utils/getErrorMessage'
 import { useCompleteLogin } from '../utils/useCompleteLogin'
 import { useUsernameAvailability } from '../utils/useUsernameAvailability'
 import { USERNAME_PATTERN, USERNAME_RULE } from '../utils/username'
+import { isStrongPassword, PASSWORD_RULE } from '../utils/password'
 import UsernameField from './UsernameField'
 import GoogleButton from './GoogleButton'
 
@@ -16,14 +17,12 @@ const fields = [
   { name: "password", label: "Password", type: "password", autoComplete: "new-password" },
 ]
 
-// same rules as the backend (validator.isEmail / validator.isStrongPassword)
+// same rules as the backend (validator.isEmail)
 const validate = ({ firstName, lastName, username, emailId, password }) => {
   if (!firstName || !lastName) return "Enter your first and last name";
   if (!USERNAME_PATTERN.test(username)) return USERNAME_RULE;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailId)) return "Enter a valid email";
-  const strong = password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password)
-    && /[0-9]/.test(password) && /[-#!$@£%^&*()_+|~=`{}[\]:";'<>?,./\\ ]/.test(password);
-  if (!strong) return "Password needs 8+ characters with an uppercase letter, lowercase letter, number and symbol";
+  if (!isStrongPassword(password)) return PASSWORD_RULE;
   return "";
 }
 

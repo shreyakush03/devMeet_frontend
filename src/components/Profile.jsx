@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useDispatch, useSelector } from 'react-redux'
+import { Link } from 'react-router-dom'
 import UserCard from './UserCard'
 import Spinner from './Spinner'
 import { BASE_URL } from '../utils/baseurl'
@@ -164,6 +165,9 @@ const ProfileForm = ({ user }) => {
               {pending ? "Saving..." : "Save"}
             </button>
           </div>
+          <p className="text-center">
+            <Link to="/password" className="link link-primary">{user.hasPassword === false ? "Set a password" : "Change password"}</Link>
+          </p>
         </div>
       </form>
       <UserCard

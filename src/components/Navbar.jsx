@@ -58,6 +58,7 @@ const Navbar = () => {
               {links.map(({ to, label }) => (
                 <li key={to}><Link to={to} onClick={closeMenu}>{label}</Link></li>
               ))}
+              <li><Link to="/password" onClick={closeMenu}>{user.hasPassword === false ? "Set a password" : "Change password"}</Link></li>
               <li><button type="button" onClick={handleLogout}>Logout</button></li>
             </ul>
           </div>
