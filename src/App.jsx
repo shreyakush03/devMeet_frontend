@@ -8,6 +8,8 @@ import Requests from "./components/Requests";
 import Connections from "./components/Connections";
 import CheckEmail from "./components/CheckEmail";
 import VerifyEmail from "./components/VerifyEmail";
+import ForgotPassword from "./components/ForgotPassword";
+import ResetPassword from "./components/ResetPassword";
 import { Provider } from "react-redux";
 import appStore from "./utils/appStore";
 import Feed from "./components/Feed";
@@ -38,6 +40,8 @@ function App() {
               <Route path="/sprints/:id" element={<SprintDetail />} />
               <Route path="/check-email" element={<CheckEmail />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
             </Route>
           </Routes>
         </BrowserRouter>

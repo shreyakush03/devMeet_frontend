@@ -5,8 +5,12 @@ import { clearConnections } from "./connectionsSlice";
 import { clearNotifications } from "./notificationsSlice";
 import { clearUnread } from "./unreadSlice";
 
+let sessionEndCount = 0;
+export const getSessionEndCount = () => sessionEndCount;
+
 // wipe everything belonging to the signed in user
 export const clearSession = (dispatch) => {
+    sessionEndCount += 1;
     dispatch(removeUser());
     dispatch(removeFeed());
     dispatch(clearRequests());

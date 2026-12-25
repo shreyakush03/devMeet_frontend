@@ -66,6 +66,7 @@ const Login = () => {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)} />
+            <Link to="/forgot-password" state={{ emailId }} className="link link-primary justify-self-end">Forgot password?</Link>
           </fieldset>
           {error && <p role="alert" className="text-error font-semibold text-center text-sm">{error}</p>}
           {unverified && <ResendVerification key={unverified} emailId={unverified} />}

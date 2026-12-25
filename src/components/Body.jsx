@@ -10,13 +10,14 @@ import { useDispatch, useSelector } from 'react-redux'
 import { addUser } from '../utils/userSlice'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import { getAgeGate } from '../utils/age'
+import { getSessionEndCount } from '../utils/clearSession'
 import axios from 'axios'
 
-const PUBLIC_PATHS = ["/login", "/signup", "/check-email"]
+const PUBLIC_PATHS = ["/login", "/signup", "/check-email", "/forgot-password"]
 // an email link must work whether or not someone is signed in
-const OPEN_PATHS = ["/verify-email"]
+const OPEN_PATHS = ["/verify-email", "/reset-password"]
 // usable before the age is given
-const AGELESS_PATHS = ["/password", "/verify-email"]
+const AGELESS_PATHS = ["/password", "/verify-email", "/reset-password"]
 
 // Only redirects users who were already logged in when the page opened;
 // after submitting the form, Login and Signup choose where to go.
@@ -36,12 +37,14 @@ const Body = () => {
 
     useEffect(() => {
         let ignore = false;
+        const sessionEnds = getSessionEndCount();
         const fetchUser = async () => { //fetch the profile of the user
             try {
                 const res = await axios.get(BASE_URL + "/profile/view", { withCredentials: true, timeout: 30000 });
                 if (ignore) return;
                 if (!res.data?._id) throw new Error("Unexpected response from server");
-                dispatch(addUser(res.data))
+                // an answer from before the session was cleared must not sign the user back in
+                if (sessionEnds === getSessionEndCount()) dispatch(addUser(res.data))
                 setAuthChecked(true)
             } catch (err) {
                 if (ignore) return;
