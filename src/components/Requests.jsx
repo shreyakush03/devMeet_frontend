@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useLocation } from "react-router-dom";
 import axios from "axios";
 import Avatar from "./Avatar";
 import SkillBadges from "./SkillBadges";
@@ -10,6 +11,7 @@ import { BASE_URL } from "../utils/baseurl";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { addRequests, removeRequest } from "../utils/requestsSlice";
 import { clearConnections } from "../utils/connectionsSlice";
+import { removeNotification } from "../utils/notificationsSlice";
 import { useLoad } from "../utils/useLoad";
 
 const RequestRow = ({ request }) => {
@@ -24,6 +26,7 @@ const RequestRow = ({ request }) => {
         try {
             await axios.post(`${BASE_URL}/request/review/${status}/${request._id}`, {}, { withCredentials: true, timeout: 30000 });
             if (status === "accepted") dispatch(clearConnections());
+            dispatch(removeNotification(request._id));
             dispatch(removeRequest(request._id));
         } catch (err) {
             setError(getErrorMessage(err));
@@ -51,7 +54,7 @@ const RequestRow = ({ request }) => {
     )
 }
 
-const Requests = () => {
+const RequestList = () => {
     const requests = useSelector((store) => store.requests);
     const { error, retry } = useLoad("/user/requests/received", addRequests);
 
@@ -73,6 +76,12 @@ const Requests = () => {
             )}
         </div>
     )
+}
+
+const Requests = () => {
+    const { key } = useLocation();
+    // loads again when a notification links here while the page is already open
+    return <RequestList key={key} />;
 }
 
 export default Requests

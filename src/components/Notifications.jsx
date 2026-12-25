@@ -3,16 +3,23 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
 import { BASE_URL } from "../utils/baseurl";
-import { setInvitations } from "../utils/invitationsSlice";
-import { SPRINT_REQUEST, partnerName } from "../utils/sprints";
+import { setNotifications } from "../utils/notificationsSlice";
 
 const POLL_MS = 60 * 1000;
 
-// a bell with the sprint invitations waiting for an answer
+// where each kind leads, and what it says after the name
+const KINDS = {
+    sprintInvitation: { path: ({ _id }) => "/sprints/" + _id, text: ({ durationDays }) => `invited you to a ${durationDays}-day sprint` },
+    sprintAccepted: { path: ({ _id }) => "/sprints/" + _id, text: () => "accepted your sprint invitation" },
+    sprintDeclined: { path: ({ _id }) => "/sprints/" + _id, text: () => "declined your sprint invitation" },
+    connectionRequest: { path: () => "/requests", text: () => "wants to connect" },
+};
+
+// a bell with what is waiting for the user, and the answers to their invitations
 const Notifications = ({ onNavigate }) => {
     const dispatch = useDispatch();
     const { pathname } = useLocation();
-    const invitations = useSelector((store) => store.invitations);
+    const notifications = useSelector((store) => store.notifications);
 
     // on every page change, on return to the window, and each minute while it is visible
     useEffect(() => {
@@ -21,8 +28,8 @@ const Notifications = ({ onNavigate }) => {
             if (document.hidden) return;
             const request = ++latest;
             try {
-                const res = await axios.get(BASE_URL + "/sprints/invitations", SPRINT_REQUEST);
-                if (request === latest && Array.isArray(res.data?.data)) dispatch(setInvitations(res.data));
+                const res = await axios.get(BASE_URL + "/notifications", { withCredentials: true, timeout: 30000 });
+                if (request === latest && Array.isArray(res.data?.data)) dispatch(setNotifications(res.data));
             } catch {
                 // in the background: keep what is shown and try again next time
             }
@@ -39,9 +46,10 @@ const Notifications = ({ onNavigate }) => {
         };
     }, [pathname, dispatch]);
 
-    const data = invitations?.data || [];
-    const total = invitations?.total || 0;
-    const summary = total ? `${total} sprint ${total === 1 ? "invitation" : "invitations"}` : "No new notifications";
+    // a kind added to the server later is skipped until this page knows it
+    const data = (notifications?.data || []).filter((item) => KINDS[item.type]);
+    const total = notifications?.total || 0;
+    const summary = total ? `${total} new` : "No new notifications";
 
     return (
         <div className="dropdown dropdown-end">
@@ -59,19 +67,19 @@ const Notifications = ({ onNavigate }) => {
                     <p className="text-sm opacity-70 px-3 pb-2">{summary}</p>
                 ) : (
                     <ul className="max-h-80 overflow-y-auto">
-                        {data.map((sprint) => (
-                            <li key={sprint._id}>
-                                <Link to={`/sprints/${sprint._id}`} onClick={onNavigate} className="block rounded-box px-3 py-2 hover:bg-base-100 focus-visible:bg-base-100">
-                                    <span className="block text-sm font-medium break-words">{partnerName(sprint)} invited you to a {sprint.durationDays}-day sprint</span>
-                                    <span className="block text-sm opacity-70 break-words">{sprint.goal}</span>
+                        {data.map((item) => (
+                            <li key={item._id}>
+                                <Link to={KINDS[item.type].path(item)} onClick={onNavigate} className="block rounded-box px-3 py-2 hover:bg-base-100 focus-visible:bg-base-100">
+                                    <span className="block text-sm font-medium break-words">{item.user?.firstName || "Deleted account"} {KINDS[item.type].text(item)}</span>
+                                    {item.goal && <span className="block text-sm opacity-70 break-words">{item.goal}</span>}
                                 </Link>
                             </li>
                         ))}
                     </ul>
                 )}
-                {total > data.length && <Link to="/sprints" onClick={onNavigate} className="link text-sm block px-3 py-2">See all {total}</Link>}
+                {total > data.length && <p className="text-sm opacity-70 px-3 py-2">Showing the newest {data.length} of {total}</p>}
             </div>
-            <span role="status" className="sr-only">{total > 0 ? summary : ""}</span>
+            <span role="status" className="sr-only">{total > 0 ? `${total} new ${total === 1 ? "notification" : "notifications"}` : ""}</span>
         </div>
     )
 }

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import axios from "axios";
 import Avatar from "./Avatar";
 import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
 import { BASE_URL } from "../utils/baseurl";
 import { getErrorMessage } from "../utils/getErrorMessage";
-import { removeInvitation } from "../utils/invitationsSlice";
+import { removeNotification } from "../utils/notificationsSlice";
 import { SPRINT_REQUEST, formatDate, partnerName, timeLeft } from "../utils/sprints";
 
 const MAX_CHECK_IN = 500;
@@ -272,10 +272,19 @@ const SprintView = ({ id }) => {
     const dispatch = useDispatch();
     const status = sprint?.status;
 
-    // answered here, or withdrawn meanwhile: the notification goes at once
+    const hasUnseenAnswer = sprint?.hasUnseenAnswer;
+
+    // drop the notification about this sprint once it is answered or its answer is seen
     useEffect(() => {
-        if (status && status !== "invited") dispatch(removeInvitation(id));
-    }, [id, status, dispatch]);
+        if (!status || status === "invited") return;
+        if (!hasUnseenAnswer) {
+            dispatch(removeNotification(id));
+            return;
+        }
+        axios.post(`${BASE_URL}/sprints/${id}/seen`, {}, SPRINT_REQUEST)
+            .then(() => dispatch(removeNotification(id)))
+            .catch(() => {}); // it stays in the bell and is tried again on the next visit
+    }, [id, status, hasUnseenAnswer, dispatch]);
 
     const back = <Link to="/sprints" className="link text-sm self-start">All sprints</Link>;
 
@@ -318,8 +327,9 @@ const SprintView = ({ id }) => {
 
 const SprintDetail = () => {
     const { id } = useParams();
-    // a fresh view for each sprint
-    return <SprintView key={id} id={id} />;
+    const { key } = useLocation();
+    // a fresh view for each visit, also when a notification links to the page already open
+    return <SprintView key={key} id={id} />;
 }
 
 export default SprintDetail
