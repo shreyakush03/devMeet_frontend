@@ -17,12 +17,15 @@ const Feed = () => {
   )
 
   return (
-    <div className="pt-8">
-      <h1 className="text-2xl font-bold text-center mb-4">Discover</h1>
-      <nav aria-label="Feed" className="tabs tabs-box w-fit mx-auto mb-6">
-        {renderTab({ pathname: "/", search: developerParams.toString() }, "Developers", !showProjects)}
-        {renderTab({ pathname: "/", search: projectParams.toString() }, "Projects", showProjects)}
-      </nav>
+    // developers: exactly the screen below the navbar, so that the decision buttons are in view
+    <div className={`pt-2 ${showProjects ? "" : "flex flex-col h-[calc(100dvh-4rem)] min-h-fit"}`}>
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 mb-3">
+        <h1 className="text-2xl font-bold">Discover</h1>
+        <nav aria-label="Feed" className="tabs tabs-box w-fit">
+          {renderTab({ pathname: "/", search: developerParams.toString() }, "Developers", !showProjects)}
+          {renderTab({ pathname: "/", search: projectParams.toString() }, "Projects", showProjects)}
+        </nav>
+      </div>
       {showProjects ? <ProjectFeed /> : <DeveloperFeed />}
     </div>
   )

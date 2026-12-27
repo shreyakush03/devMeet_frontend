@@ -120,15 +120,12 @@ const FeedDeck = ({ users, onDecided }) => {
     const isBusy = Boolean(leaving);
 
     return (
-        <section ref={sectionRef} data-focus-after-removal aria-label="Developers to connect with" className="flex flex-col items-center gap-8">
-            {/* outside the card, so that using it never starts a swipe */}
-            <div className="flex justify-end w-full max-w-96 -mb-6">
-                <SafetyActions key={user._id} user={user} disabled={isBusy} />
-            </div>
-            <div className="relative w-full max-w-96 h-[30rem]">
+        <section ref={sectionRef} data-focus-after-removal aria-label="Developers to connect with" className="grow flex flex-col items-center gap-4">
+            {/* takes the height that is left on the screen, within limits */}
+            <div className="relative w-full max-w-96 grow basis-0 min-h-[20rem] max-h-[36rem]">
                 {nextUser && (
-                    <div key={nextUser._id} className="absolute inset-0 scale-95 translate-y-7 opacity-60" aria-hidden="true" inert>
-                        <UserCard user={nextUser} className="h-full" />
+                    <div key={nextUser._id} className="absolute inset-0 scale-95 translate-y-6 opacity-60" aria-hidden="true" inert>
+                        <UserCard user={nextUser} fill />
                     </div>
                 )}
                 <div
@@ -139,24 +136,33 @@ const FeedDeck = ({ users, onDecided }) => {
                     onPointerMove={onPointerMove}
                     onPointerUp={onPointerUp}
                     onPointerCancel={resetDrag}>
-                    <UserCard user={user} className="h-full" />
+                    <UserCard user={user} fill />
                     <span aria-hidden="true" style={{ opacity: stampOpacity(1) }} className="badge badge-success badge-xl font-bold absolute top-6 left-6 -rotate-12">Interested</span>
-                    <span aria-hidden="true" style={{ opacity: stampOpacity(-1) }} className="badge badge-error badge-xl font-bold absolute top-6 right-6 rotate-12">Ignore</span>
+                    <span aria-hidden="true" style={{ opacity: stampOpacity(-1) }} className="badge badge-error badge-xl font-bold absolute top-6 right-14 rotate-12">Ignore</span>
+                </div>
+                {/* over the card's corner but outside it, so that using it never starts a swipe */}
+                {/* it would float over a card that has moved away, so it fades out with it */}
+                <div className={`absolute top-2 right-2 z-10 transition-opacity motion-reduce:transition-none ${dragX || leaving ? "opacity-0" : ""}`}>
+                    <SafetyActions
+                        key={user._id}
+                        user={user}
+                        disabled={isBusy}
+                        buttonClassName="border-0 bg-black/60 text-white hover:bg-black/80 aria-disabled:opacity-40" />
                 </div>
             </div>
 
             {error && <p role="alert" className="text-error text-sm text-center break-words max-w-96">{error}</p>}
             {/* aria-disabled, because a disabled button would lose keyboard focus */}
-            <div className="flex flex-wrap justify-center gap-4">
-                <button type="button" className="btn btn-lg btn-outline btn-error" aria-disabled={isBusy} onClick={() => decide("ignored")}>
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-4">
+                <button type="button" className="btn btn-lg btn-outline btn-error max-sm:px-3 max-sm:text-base" aria-disabled={isBusy} onClick={() => decide("ignored")}>
                     <span aria-hidden="true">✕</span> Ignore
                 </button>
-                {canSkip && <button type="button" className="btn btn-lg btn-ghost" onClick={showNext}>Skip</button>}
-                <button type="button" className="btn btn-lg btn-primary" aria-disabled={isBusy} onClick={() => decide("interested")}>
+                {canSkip && <button type="button" className="btn btn-lg btn-ghost max-sm:px-3 max-sm:text-base" onClick={showNext}>Skip</button>}
+                <button type="button" className="btn btn-lg btn-primary max-sm:px-3 max-sm:text-base" aria-disabled={isBusy} onClick={() => decide("interested")}>
                     <span aria-hidden="true">♥</span> Interested
                 </button>
             </div>
-            <p className="text-sm opacity-60 text-center">Swipe the card, or use the ← and → keys.</p>
+            <p className="text-xs opacity-60 text-center [@media(max-height:700px)]:sr-only">Swipe the card, or use the ← and → keys.</p>
         </section>
     )
 }

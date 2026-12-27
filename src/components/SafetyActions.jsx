@@ -7,7 +7,7 @@ import { focusAfterRemoval } from "../utils/safety";
 
 // the menu for removing, blocking and reporting one person. Arrow keys and the rest stay
 // marked with data-safety, so that the feed doesn't take them for a swipe
-const SafetyActions = ({ user, connected = false, disabled = false, className = "" }) => {
+const SafetyActions = ({ user, connected = false, disabled = false, className = "", buttonClassName = "btn-ghost" }) => {
     const dispatch = useDispatch();
     const [open, setOpen] = useState(false);
     const [dialog, setDialog] = useState(null); // "remove", "block" or "report"
@@ -92,7 +92,7 @@ const SafetyActions = ({ user, connected = false, disabled = false, className = 
             <button
                 ref={buttonRef}
                 type="button"
-                className="btn btn-ghost btn-sm btn-circle"
+                className={`btn btn-sm btn-circle ${buttonClassName}`}
                 aria-label={`More options for ${user.firstName}`}
                 aria-haspopup="menu"
                 aria-expanded={open}

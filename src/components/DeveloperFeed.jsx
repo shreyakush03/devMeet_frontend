@@ -8,6 +8,7 @@ import FeedFilters from "./FeedFilters";
 import FeedDeck from "./FeedDeck";
 import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
+import SkillsHint from "./SkillsHint";
 
 // the cards for one set of filters. Keyed by it, so that errors and the deck start afresh.
 const Results = ({ filterKey, onDecided, onClear }) => {
@@ -88,8 +89,9 @@ const DeveloperFeed = () => {
 
   return (
     // clip: a card leaving the screen must not add a scrollbar
-    <div className="-mx-4 px-4 pb-8 overflow-x-clip">
+    <div className="grow flex flex-col -mx-4 px-4 pb-2 overflow-x-clip">
       <FeedFilters filters={filters} onApply={applyFilters} />
+      <SkillsHint />
       <Results key={filterKey} filterKey={filterKey} onDecided={handleDecided} onClear={() => applyFilters({})} />
       <div role="status" className="toast toast-top toast-center z-10">
         {notice && <div className="alert alert-success">{notice.text}</div>}

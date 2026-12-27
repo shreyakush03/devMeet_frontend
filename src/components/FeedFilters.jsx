@@ -95,7 +95,7 @@ const FeedFilters = ({ filters, onApply }) => {
     )
 
     return (
-        <div className="w-full max-w-96 mx-auto mb-6 flex flex-col gap-3">
+        <div className="w-full max-w-96 mx-auto mb-3 flex flex-col gap-2">
             <div className="flex gap-2">
                 <form role="search" onSubmit={handleSearch} className="flex-1 min-w-0">
                     <input
