@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector, useStore } from 'react-redux'
 import { Link } from 'react-router-dom'
 import UserCard from './UserCard'
 import Spinner from './Spinner'
@@ -10,16 +10,18 @@ import { addUser } from '../utils/userSlice'
 import { USERNAME_PATTERN, USERNAME_RULE } from '../utils/username'
 import UsernameField from './UsernameField'
 import { getAgeProblem } from '../utils/age'
+import PhotoControl from './PhotoControl'
+import { getPhotoChangeCount } from '../utils/photo'
 
 // mounted only once the user is known, so the fields start from real values
 const ProfileForm = ({ user }) => {
   const dispatch = useDispatch();
+  const store = useStore();
   const [firstName, setFirstName] = useState(user.firstName || "")
   const [lastName, setLastName] = useState(user.lastName || "")
   const [username, setUsername] = useState(user.username || "")
   const [gender, setGender] = useState(user.gender || "")
   const [about, setAbout] = useState(user.about || "")
-  const [photoUrl, setPhotoUrl] = useState(user.photoUrl || "")
   const [age, setAge] = useState(String(user.age ?? ""))
   const [skills, setSkills] = useState((user.skills || []).join(", "))
   const [error, setError] = useState("")
@@ -41,7 +43,6 @@ const ProfileForm = ({ user }) => {
     firstName: firstName.trim(),
     lastName: lastName.trim(),
     about: about.trim(),
-    photoUrl: photoUrl.trim(),
   }
 
   useEffect(() => {
@@ -73,8 +74,13 @@ const ProfileForm = ({ user }) => {
       const body = { ...text, age: Number(age), skills: skillList };
       if (gender) body.gender = gender; // the server rejects an empty string
       if (username) body.username = username; // same here
+      const photoChanges = getPhotoChangeCount();
       const res = await axios.patch(BASE_URL + "/profile/edit", body, { withCredentials: true, timeout: 30000 });
-      dispatch(addUser(res.data.info));
+      let saved = res.data.info;
+      // a photo changed while saving is newer than the one in this answer
+      const current = store.getState().user;
+      if (current && photoChanges !== getPhotoChangeCount()) saved = { ...saved, photoUrl: current.photoUrl };
+      dispatch(addUser(saved));
       setUsername(res.data.info.username || ""); // a cleared field shows the saved name again
       setToast("Profile saved");
     } catch (err) {
@@ -113,15 +119,7 @@ const ProfileForm = ({ user }) => {
             value={username}
             onChange={setUsername}
             hint={!user.username && <p className="label whitespace-normal text-warning">Choose a username so others can recognise you.</p>} />
-          <fieldset className="fieldset">
-            <legend className="fieldset-legend">Photo URL</legend>
-            <input
-              type="url"
-              className="input w-full"
-              aria-label="Photo URL"
-              value={photoUrl}
-              onChange={(e) => setPhotoUrl(e.target.value)} />
-          </fieldset>
+          <PhotoControl user={user} onStart={() => setToast("")} onDone={setToast} />
           <fieldset className="fieldset">
             <legend className="fieldset-legend">Age</legend>
             <input

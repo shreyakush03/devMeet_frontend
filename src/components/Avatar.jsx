@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { getPhotoSrc } from '../utils/photo'
 
 // photo if there is one and it loads, otherwise initials
 const Avatar = ({ user, className = "w-12 h-12", shape = "rounded-full" }) => {
@@ -6,14 +7,16 @@ const Avatar = ({ user, className = "w-12 h-12", shape = "rounded-full" }) => {
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
     const initials = [user.firstName, user.lastName].map((name) => name?.[0]).join("").toUpperCase() || "?";
 
-    if (user.photoUrl && failedSrc !== user.photoUrl) {
+    const src = getPhotoSrc(user.photoUrl);
+
+    if (src && failedSrc !== src) {
         return (
             <img
                 className={`${className} ${shape} object-cover shrink-0`}
                 draggable={false}
-                src={user.photoUrl}
+                src={src}
                 alt={fullName}
-                onError={() => setFailedSrc(user.photoUrl)} />
+                onError={() => setFailedSrc(src)} />
         )
     }
 
