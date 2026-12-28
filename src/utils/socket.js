@@ -90,6 +90,7 @@ export const useSocket = (userId) => {
             // while `active`, it is a network failure which socket.io retries by itself
             own.on("connect_error", () => { if (!own.active) retryLater(); });
             own.on("message", () => refreshPolls());
+            own.on("sprint", () => refreshPolls());
             own.on("read", ({ userId: partnerId }) => {
                 noteRead(partnerId);
                 dispatch(chatRead(partnerId));

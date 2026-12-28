@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import Avatar from "./Avatar";
@@ -6,6 +6,7 @@ import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
 import { BASE_URL } from "../utils/baseurl";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { onSocket } from "../utils/socket";
 import { SPRINT_REQUEST, formatDate, partnerName, timeLeft } from "../utils/sprints";
 
 const SECTIONS = [
@@ -52,16 +53,36 @@ const Sprints = () => {
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
 
+    const hasMore = useRef(false); // whether "Load more" has been used
+
     useEffect(() => {
         let ignore = false;
-        fetchPage()
-            .then((page) => {
-                if (ignore) return;
-                setSprints(page.data);
-                setNextCursor(page.nextCursor);
-            })
-            .catch((err) => { if (!ignore) setError(getErrorMessage(err)); });
-        return () => { ignore = true; };
+        let latest = 0; // only the newest request may update the list
+        let loaded = false;
+        const load = async () => {
+            const request = ++latest;
+            try {
+                const page = await fetchPage();
+                if (ignore || request !== latest) return;
+                loaded = true;
+                if (hasMore.current) {
+                    // the later pages stay as they are
+                    setSprints((shown) => [...page.data, ...shown.filter((old) => !page.data.some((s) => s._id === old._id))]);
+                } else {
+                    setSprints(page.data);
+                    setNextCursor(page.nextCursor);
+                }
+            } catch (err) {
+                // once the list is shown, a failed refresh just leaves it
+                if (!ignore && request === latest && !loaded) setError(getErrorMessage(err));
+            }
+        };
+        load();
+        const off = onSocket("sprint", load);
+        return () => {
+            ignore = true;
+            off();
+        };
     }, [attempt]);
 
     const retry = () => {
@@ -70,6 +91,7 @@ const Sprints = () => {
     }
 
     const loadMore = async () => {
+        hasMore.current = true;
         setLoadingMore(true);
         setError("");
         try {
@@ -95,7 +117,7 @@ const Sprints = () => {
                 <div className="card bg-base-200 shadow-sm">
                     <div className="card-body items-center text-center gap-4">
                         <h2 className="card-title">No sprints yet</h2>
-                        <p>Pick a connection, agree on a small goal and ship it together.</p>
+                        <p>A sprint is a small goal you build with one connection in 3, 7 or 14 days. You each take some tasks, check in along the way, and both confirm when it ships.</p>
                         <Link to="/connections" className="btn btn-primary">Choose a connection</Link>
                     </div>
                 </div>

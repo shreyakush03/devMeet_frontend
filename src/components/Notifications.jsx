@@ -3,12 +3,14 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useMatch } from "react-router-dom";
 import { setNotifications } from "../utils/notificationsSlice";
 import { usePoll } from "../utils/usePoll";
+import { moreDays } from "../utils/sprints";
 
 // where each kind leads, and what it says after the name
 const KINDS = {
     sprintInvitation: { path: ({ _id }) => "/sprints/" + _id, text: ({ durationDays }) => `invited you to a ${durationDays}-day sprint` },
     sprintAccepted: { path: ({ _id }) => "/sprints/" + _id, text: () => "accepted your sprint invitation" },
     sprintDeclined: { path: ({ _id }) => "/sprints/" + _id, text: () => "declined your sprint invitation" },
+    sprintExtension: { path: ({ _id }) => "/sprints/" + _id, text: ({ days }) => `asks for ${moreDays(days)}` },
     connectionRequest: { path: () => "/requests", text: () => "wants to connect" },
     message: { path: ({ _id }) => "/chat/" + _id, text: ({ count }) => (count > 1 ? `sent you ${count} messages` : "sent you a message") },
 };
@@ -53,7 +55,7 @@ const Notifications = ({ onNavigate }) => {
                 ) : (
                     <ul className="max-h-80 overflow-y-auto">
                         {data.map((item) => (
-                            <li key={item._id}>
+                            <li key={`${item.type}:${item._id}`}>
                                 <Link to={KINDS[item.type].path(item)} onClick={onNavigate} className="block rounded-box px-3 py-2 hover:bg-base-100 focus-visible:bg-base-100">
                                     <span className="block text-sm font-medium break-words">{item.user?.firstName || "Deleted account"} {KINDS[item.type].text(item)}</span>
                                     {item.goal && <span className="block text-sm opacity-70 break-words">{item.goal}</span>}

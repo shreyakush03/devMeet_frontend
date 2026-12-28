@@ -11,6 +11,7 @@ import { getErrorMessage } from "../utils/getErrorMessage";
 import { addConnections } from "../utils/connectionsSlice";
 import { useLoad } from "../utils/useLoad";
 import { SPRINT_REQUEST } from "../utils/sprints";
+import { SPRINT_IDEAS } from "../utils/sprintIdeas";
 
 // the same limits as the server's
 const DURATIONS = [3, 7, 14];
@@ -42,6 +43,9 @@ const SprintInviteForm = ({ users }) => {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
     const nextKey = useRef(2);
+    const [ideaIndex, setIdeaIndex] = useState("");
+    const [confirmIdea, setConfirmIdea] = useState(false);
+    const filled = useRef(""); // the text the last idea filled in: replacing it loses nothing
     const busy = useRef(false); // state would be too late to stop a fast double press
     const alive = useRef(true);
 
@@ -57,6 +61,32 @@ const SprintInviteForm = ({ users }) => {
     const changeTask = (key, change) => setTasks((all) => all.map((task) => task.key === key ? { ...task, ...change } : task));
     const addTask = () => setTasks((all) => [...all, { key: nextKey.current++, text: "", assignee: "me" }]);
     const removeTask = (key) => setTasks((all) => all.filter((task) => task.key !== key));
+
+    const textOf = (goal, tasks) => JSON.stringify([goal.trim(), ...tasks.map((task) => task.text.trim()).filter(Boolean)]);
+
+    const applyIdea = (index) => {
+        const idea = SPRINT_IDEAS[index];
+        const filledTasks = [["me", idea.mine], ["partner", idea.theirs]]
+            .flatMap(([assignee, texts]) => texts.map((text) => ({ key: nextKey.current++, text, assignee })));
+        setGoal(idea.goal);
+        setDurationDays(idea.durationDays);
+        setTasks(filledTasks);
+        setError("");
+        setConfirmIdea(false);
+        filled.current = textOf(idea.goal, filledTasks);
+    }
+
+    const pickIdea = (index) => {
+        setIdeaIndex(index);
+        const current = textOf(goal, tasks);
+        if (current === textOf("", []) || current === filled.current) applyIdea(index);
+        else setConfirmIdea(true);
+    }
+
+    const keepText = () => {
+        setIdeaIndex("");
+        setConfirmIdea(false);
+    }
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -105,6 +135,22 @@ const SprintInviteForm = ({ users }) => {
                             ))}
                         </select>
                     </label>
+                )}
+                <label className="fieldset">
+                    <span className="fieldset-legend">Need an idea?</span>
+                    <select className="select w-full" value={ideaIndex} onChange={(e) => pickIdea(Number(e.target.value))}>
+                        <option value="" disabled>Pick a starter idea (optional)</option>
+                        {SPRINT_IDEAS.map((idea, index) => <option key={idea.goal} value={index}>{idea.goal}</option>)}
+                    </select>
+                </label>
+                {confirmIdea && (
+                    <div role="alert" className="alert alert-warning flex flex-col items-stretch">
+                        <p>Replace what you typed with this idea?</p>
+                        <div className="flex flex-wrap justify-end gap-2">
+                            <button type="button" className="btn btn-sm" onClick={keepText}>Keep mine</button>
+                            <button type="button" className="btn btn-sm btn-neutral" onClick={() => applyIdea(ideaIndex)}>Replace</button>
+                        </div>
+                    </div>
                 )}
                 <label className="fieldset">
                     <span className="fieldset-legend">Goal</span>
@@ -160,7 +206,8 @@ const NewSprint = () => {
 
     return (
         <div className="w-full max-w-2xl mx-auto my-10">
-            <h1 className="text-2xl font-bold mb-6">New sprint</h1>
+            <h1 className="text-2xl font-bold mb-2">New sprint</h1>
+            <p className="opacity-70 mb-6">A sprint is a small goal you build with one connection in a few days. You each take some tasks, and both confirm when it ships.</p>
             {users.length === 0 ? (
                 <div className="card bg-base-200 shadow-sm">
                     <div className="card-body items-center text-center gap-4">

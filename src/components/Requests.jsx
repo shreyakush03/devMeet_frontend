@@ -27,7 +27,7 @@ const RequestRow = ({ request }) => {
         try {
             await axios.post(`${BASE_URL}/request/review/${status}/${request._id}`, {}, { withCredentials: true, timeout: 30000 });
             if (status === "accepted") dispatch(clearConnections());
-            dispatch(removeNotification(request._id));
+            dispatch(removeNotification({ _id: request._id, types: ["connectionRequest"] }));
             dispatch(removeRequest(request._id));
         } catch (err) {
             setError(getErrorMessage(err));

@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useParams } from "react-router-dom";
 import axios from "axios";
 import Avatar from "./Avatar";
 import Spinner from "./Spinner";
 import ErrorState from "./ErrorState";
+import SprintTasks from "./SprintTasks";
+import SprintExtension from "./SprintExtension";
+import SprintKudos from "./SprintKudos";
 import { BASE_URL } from "../utils/baseurl";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { removeNotification } from "../utils/notificationsSlice";
+import { addConnections } from "../utils/connectionsSlice";
+import { useLoad } from "../utils/useLoad";
+import { isConnected, onSocket, subscribeStatus } from "../utils/socket";
 import { SPRINT_REQUEST, formatDate, partnerName, timeLeft } from "../utils/sprints";
 
 const MAX_CHECK_IN = 500;
+const ANSWER_KINDS = ["sprintInvitation", "sprintAccepted", "sprintDeclined"];
 
-// Loads a sprint, and again whenever the window regains focus, so that the
-// partner's changes show up. `act` runs one change at a time
+// Loads a sprint, and again when the socket reports a change or the window regains
+// focus, so that the partner's changes show up. `act` runs one change at a time
 const useSprint = (id) => {
     const [sprint, setSprint] = useState(null);
     const [loadError, setLoadError] = useState("");
@@ -21,6 +28,7 @@ const useSprint = (id) => {
     const [pending, setPending] = useState(false);
     const busy = useRef(false); // state would be too late to stop a fast double press
     const latest = useRef(0); // only the newest request may update the page
+    const stale = useRef(false); // changed while one of ours was running
     const alive = useRef(true);
 
     const load = useCallback(async () => {
@@ -41,11 +49,20 @@ const useSprint = (id) => {
         const onFocus = () => { if (!busy.current) load(); };
         load();
         window.addEventListener("focus", onFocus);
+        const refresh = () => {
+            if (busy.current) stale.current = true;
+            else load();
+        };
+        const off = onSocket("sprint", ({ sprintId }) => { if (sprintId === id) refresh(); });
+        // changes made while the connection was down were not reported
+        const offStatus = subscribeStatus(() => { if (isConnected()) refresh(); });
         return () => {
             alive.current = false;
+            off();
+            offStatus();
             window.removeEventListener("focus", onFocus);
         };
-    }, [load]);
+    }, [id, load]);
 
     // resolves to whether it worked
     const act = async (method, path, data = {}) => {
@@ -66,7 +83,11 @@ const useSprint = (id) => {
             return false;
         } finally {
             busy.current = false;
-            if (alive.current) setPending(false);
+            if (alive.current) {
+                setPending(false);
+                if (stale.current) load();
+                stale.current = false;
+            }
         }
     }
 
@@ -122,50 +143,6 @@ const Invitation = ({ sprint, pending, act }) => (
         </div>
     </div>
 )
-
-const Tasks = ({ sprint, pending, act }) => {
-    const mine = sprint.tasks.filter((task) => task.isMine);
-    const theirs = sprint.tasks.filter((task) => !task.isMine);
-    const done = sprint.tasks.filter((task) => task.done).length;
-
-    return (
-        <div className="card bg-base-200 shadow-sm">
-            <div className="card-body p-5">
-                <p className="text-sm">{done} of {sprint.tasks.length} tasks done</p>
-                <progress className="progress progress-primary w-full" value={done} max={sprint.tasks.length} aria-label="Tasks done" />
-                <h2 className="font-semibold mt-2">Your tasks</h2>
-                <ul className="flex flex-col gap-2">
-                    {mine.map((task) => (
-                        <li key={task._id}>
-                            <label className="flex items-start gap-3">
-                                {/* not disabled while saving, which would drop keyboard focus */}
-                                <input
-                                    type="checkbox"
-                                    className="checkbox checkbox-primary checkbox-sm shrink-0"
-                                    checked={task.done}
-                                    disabled={sprint.status !== "active"}
-                                    aria-disabled={pending}
-                                    onChange={(e) => act("patch", `/tasks/${task._id}`, { done: e.target.checked })} />
-                                <span className="min-w-0 break-words">{task.text}</span>
-                            </label>
-                        </li>
-                    ))}
-                </ul>
-                <h2 className="font-semibold mt-2 break-words">{partnerName(sprint)}'s tasks</h2>
-                <ul className="flex flex-col gap-2">
-                    {theirs.map((task) => (
-                        <li key={task._id} className="flex items-start gap-3">
-                            <span className="w-5 text-center shrink-0" aria-hidden="true">{task.done ? "✓" : "○"}</span>
-                            <span className="min-w-0 break-words">
-                                {task.text}<span className="sr-only">{task.done ? " (done)" : " (not done)"}</span>
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
-        </div>
-    )
-}
 
 const CheckIns = ({ sprint, pending, act }) => {
     const [text, setText] = useState("");
@@ -267,6 +244,19 @@ const Leave = ({ sprint, pending, act }) => {
     )
 }
 
+// NewSprint only offers connections, so the button is only for those
+const SprintAgain = ({ partner }) => {
+    const connections = useSelector((store) => store.connections);
+    useLoad("/user/connection", addConnections);
+
+    if (!connections?.some((user) => user?._id === partner._id)) return null;
+    return (
+        <Link to={`/sprints/new?with=${partner._id}`} className="btn btn-outline self-start h-auto min-h-10 max-w-full break-all">
+            Sprint again with {partner.firstName}
+        </Link>
+    )
+}
+
 const SprintView = ({ id }) => {
     const { sprint, loadError, actionError, pending, act, retry } = useSprint(id);
     const dispatch = useDispatch();
@@ -277,14 +267,21 @@ const SprintView = ({ id }) => {
     // drop the notification about this sprint once it is answered or its answer is seen
     useEffect(() => {
         if (!status || status === "invited") return;
+        const answer = { _id: id, types: ANSWER_KINDS };
         if (!hasUnseenAnswer) {
-            dispatch(removeNotification(id));
+            dispatch(removeNotification(answer));
             return;
         }
         axios.post(`${BASE_URL}/sprints/${id}/seen`, {}, SPRINT_REQUEST)
-            .then(() => dispatch(removeNotification(id)))
+            .then(() => dispatch(removeNotification(answer)))
             .catch(() => {}); // it stays in the bell and is tried again on the next visit
     }, [id, status, hasUnseenAnswer, dispatch]);
+
+    // a request for more time stays in the bell until it is answered or withdrawn
+    const askedForTime = sprint?.extension?.status === "pending" && !sprint.extension.isMine;
+    useEffect(() => {
+        if (status && !askedForTime) dispatch(removeNotification({ _id: id, types: ["sprintExtension"] }));
+    }, [id, status, askedForTime, dispatch]);
 
     const back = <Link to="/sprints" className="link text-sm self-start">All sprints</Link>;
 
@@ -314,10 +311,13 @@ const SprintView = ({ id }) => {
                 </div>
             </header>
             {(actionError || loadError) && <p role="alert" className="text-error text-sm break-words">{actionError || loadError}</p>}
+            {active && <SprintExtension {...props} />}
             <Outcome sprint={sprint} />
+            {["shipped", "expired"].includes(sprint.status) && sprint.partner && <SprintAgain partner={sprint.partner} />}
+            {sprint.status === "shipped" && <SprintKudos {...props} />}
             {!active && <ResultLink url={sprint.resultUrl} />}
             {sprint.status === "invited" && <Invitation {...props} />}
-            <Tasks {...props} />
+            <SprintTasks {...props} />
             {sprint.startsAt && <CheckIns {...props} />}
             {active && <Ship {...props} />}
             {active && <Leave {...props} />}

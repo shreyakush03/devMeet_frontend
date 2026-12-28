@@ -36,7 +36,8 @@ const UserCard = ({ user, fill = false }) => {
                     </p>
                 )}
                 <SkillBadges skills={skills} shared={shared} />
-                <SprintRecord record={user.sprintRecord} />
+                {/* not on the feed card, where height is scarce */}
+                <SprintRecord record={user.sprintRecord} showKudos={!fill} />
                 {about && <p className="break-words grow-0">{about}</p>}
             </div>
         </div>
