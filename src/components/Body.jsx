@@ -11,6 +11,7 @@ import { addUser } from '../utils/userSlice'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import { getAgeGate } from '../utils/age'
 import { getSessionEndCount } from '../utils/clearSession'
+import { useSocket } from '../utils/socket'
 import axios from 'axios'
 
 const PUBLIC_PATHS = ["/login", "/signup", "/check-email", "/forgot-password"]
@@ -34,6 +35,7 @@ const Body = () => {
     const [authChecked, setAuthChecked] = useState(false)
     const [error, setError] = useState("")
     const [attempt, setAttempt] = useState(0)
+    useSocket(userData && !getAgeGate(userData) ? userData._id : null)
 
     useEffect(() => {
         let ignore = false;

@@ -15,7 +15,8 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // The top card can be decided on by dragging, with the buttons or with the arrow keys.
 // The buttons stay mounted between cards, so keyboard focus is kept.
-const FeedDeck = ({ users, onDecided }) => {
+// `busy` is a ref shared with undo, so that only one of the two runs at a time.
+const FeedDeck = ({ users, onDecided, onPending, busy, undoing, undo }) => {
     const dispatch = useDispatch();
     const [user, nextUser] = users;
     const [dragX, setDragX] = useState(0);
@@ -25,7 +26,6 @@ const FeedDeck = ({ users, onDecided }) => {
     const [canSkip, setCanSkip] = useState(false);
     const sectionRef = useRef(null);
     const startX = useRef(null);
-    const busy = useRef(false); // state would be too late to stop a fast double press
     const [shownId, setShownId] = useState(user._id);
 
     // the card can also go without a decision, when its person is blocked
@@ -43,7 +43,8 @@ const FeedDeck = ({ users, onDecided }) => {
 
     const decide = async (status) => {
         if (busy.current) return;
-        busy.current = true;
+        busy.current = true; // state would be too late to stop a fast double press
+        onPending(true);
         startX.current = null;
         setDragging(false);
         setLeaving(status);
@@ -62,6 +63,7 @@ const FeedDeck = ({ users, onDecided }) => {
             setCanSkip([400, 404].includes(err?.response?.status));
         } finally {
             busy.current = false;
+            onPending(false);
             setLeaving(null);
             setDragX(0);
         }
@@ -117,7 +119,7 @@ const FeedDeck = ({ users, onDecided }) => {
     let transform = `translateX(${dragX}px) rotate(${dragX / 20}deg)`;
     if (leaving) transform = leaving === "interested" ? "translateX(110vw) rotate(20deg)" : "translateX(-110vw) rotate(-20deg)";
     const stampOpacity = (direction) => Math.min(Math.max((dragX * direction) / SWIPE_DISTANCE, 0), 1);
-    const isBusy = Boolean(leaving);
+    const isBusy = Boolean(leaving) || undoing;
 
     return (
         <section ref={sectionRef} data-focus-after-removal aria-label="Developers to connect with" className="grow flex flex-col items-center gap-4">
@@ -140,6 +142,12 @@ const FeedDeck = ({ users, onDecided }) => {
                     <span aria-hidden="true" style={{ opacity: stampOpacity(1) }} className="badge badge-success badge-xl font-bold absolute top-6 left-6 -rotate-12">Interested</span>
                     <span aria-hidden="true" style={{ opacity: stampOpacity(-1) }} className="badge badge-error badge-xl font-bold absolute top-6 right-14 rotate-12">Ignore</span>
                 </div>
+                {/* on the other corner, where it adds no height */}
+                {undo && (
+                    <div className={`absolute top-2 left-2 z-10 transition-opacity motion-reduce:transition-none ${dragX || leaving ? "opacity-0" : ""}`}>
+                        {undo}
+                    </div>
+                )}
                 {/* over the card's corner but outside it, so that using it never starts a swipe */}
                 {/* it would float over a card that has moved away, so it fades out with it */}
                 <div className={`absolute top-2 right-2 z-10 transition-opacity motion-reduce:transition-none ${dragX || leaving ? "opacity-0" : ""}`}>

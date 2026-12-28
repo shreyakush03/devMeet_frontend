@@ -16,8 +16,15 @@ const FeedSlice = createSlice({
             // swiped through the local list: go back to null so page 1 is fetched again
             return remaining.length ? { ...state, users: remaining } : null;
         },
+        // an undone swipe: back on top, unless the deck is now for other filters
+        restoreUserToFeed: (state, action) => {
+            const { key, user } = action.payload;
+            if (state && state.key !== key) return state;
+            const others = state?.users.filter((other) => other._id !== user._id) || [];
+            return { key, users: [user, ...others] };
+        },
         removeFeed: () => null,
     }
 });
-export const{addFeed, removeUserFromFeed, removeFeed}= FeedSlice.actions;
+export const{addFeed, removeUserFromFeed, restoreUserToFeed, removeFeed}= FeedSlice.actions;
 export default FeedSlice.reducer;

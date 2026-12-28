@@ -2,10 +2,11 @@ import { useEffect } from "react";
 import axios from "axios";
 import { BASE_URL } from "./baseurl";
 import { nextSequence, readSince } from "./chatReads";
+import { REFRESH_EVENT } from "./socket";
 
 const POLL_MS = 15 * 1000;
 
-// GET `path` now, on return to the window, and every 15 seconds while it is visible.
+// GET `path` now, on return to the window, when the socket reports news, and every 15 seconds while it is visible.
 // Also starts over when `key` changes. `onData` must be stable; its `isStale(userId)`
 // says that the chat with that user was marked read after the request was made.
 export const usePoll = (path, onData, key) => {
@@ -27,11 +28,13 @@ export const usePoll = (path, onData, key) => {
         load();
         const timer = setInterval(load, POLL_MS);
         window.addEventListener("focus", load);
+        window.addEventListener(REFRESH_EVENT, load);
         document.addEventListener("visibilitychange", load);
         return () => {
             stopped = true;
             clearInterval(timer);
             window.removeEventListener("focus", load);
+            window.removeEventListener(REFRESH_EVENT, load);
             document.removeEventListener("visibilitychange", load);
         };
     }, [path, onData, key]);

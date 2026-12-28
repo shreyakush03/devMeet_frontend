@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { BASE_URL } from "./baseurl";
 import { getErrorMessage } from "./getErrorMessage";
+import { isConnected, onSocket, subscribeStatus } from "./socket";
 
 const POLL_MS = 3000;
+const CONNECTED_POLL_MS = 30 * 1000; // only a fallback while messages are pushed
 const FIRST_PAGE = 30;
 const CATCH_UP_PAGE = 50;
 
@@ -43,6 +45,8 @@ export const useChatMessages = (userId) => {
         if (forbidden) return;
         const controller = new AbortController();
         let busy = false;
+        let again = false; // asked for while busy, after connecting
+        let early = []; // pushed before the first page arrived
         // newest _id received by polling; a message we sent does not count,
         // as older ones from the other side may still be on their way
         let synced = null;
@@ -64,23 +68,54 @@ export const useChatMessages = (userId) => {
                 if (first) setNextCursor(page.nextCursor);
                 synced = newest || synced || "";
                 setError("");
-                setMessages((current) => merge(current, received));
+                const pushed = early;
+                early = [];
+                setMessages((current) => merge(current, [...received, ...pushed]));
             } catch (err) {
                 // a failed poll is silent, the next one tries again
                 if (!controller.signal.aborted && !checkForbidden(err) && synced === null) setError(getErrorMessage(err));
             } finally {
                 busy = false;
+                if (again) {
+                    again = false;
+                    poll();
+                }
             }
         };
 
+        // `synced` stays put: older messages than a pushed one may be missing
+        const offMessage = onSocket("message", (message) => {
+            if (message.fromUserId !== userId && message.toUserId !== userId) return;
+            if (synced === null) early.push(message);
+            else setMessages((current) => merge(current, [message]));
+        });
+
         pollRef.current = poll;
         poll();
-        const timer = setInterval(poll, POLL_MS);
+        let timer;
+        const schedule = () => {
+            clearInterval(timer);
+            timer = setInterval(poll, isConnected() ? CONNECTED_POLL_MS : POLL_MS);
+        };
+        schedule();
+        const pollSoon = () => {
+            if (busy) again = true;
+            else poll();
+        };
+        const offStatus = subscribeStatus(() => {
+            schedule();
+            if (isConnected()) pollSoon();
+        });
+        // going offline can also mean blocked or unmatched, which closes the chat
+        const offPresence = onSocket("presence", (event) => { if (event.userId === userId && !event.online) pollSoon(); });
         window.addEventListener("focus", poll);
         document.addEventListener("visibilitychange", poll);
         return () => {
             controller.abort();
             clearInterval(timer);
+            offMessage();
+            offStatus();
+            offPresence();
             window.removeEventListener("focus", poll);
             document.removeEventListener("visibilitychange", poll);
         };

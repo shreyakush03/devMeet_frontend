@@ -1,6 +1,7 @@
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
+import OnlineDot from "./OnlineDot";
 import SafetyActions from "./SafetyActions";
 import SkillBadges from "./SkillBadges";
 import SprintRecord from "./SprintRecord";
@@ -9,11 +10,13 @@ import ErrorState from "./ErrorState";
 import { addConnections } from "../utils/connectionsSlice";
 import { useLoad } from "../utils/useLoad";
 import { useUnreadCounts } from "../utils/useUnreadCounts";
+import { usePresence } from "../utils/useLiveStatus";
 
 const Connections = () => {
     const connections = useSelector((store) => store.connections);
     const { error, retry } = useLoad("/user/connection", addConnections);
     const unread = useUnreadCounts();
+    const online = usePresence((connections || []).filter(Boolean).map((user) => user._id));
 
     if (error) return <ErrorState message={error} onRetry={retry} />;
     if (!connections) return <Spinner />;
@@ -35,7 +38,10 @@ const Connections = () => {
                         return (
                             <li key={user._id} className="card bg-base-200 shadow-sm">
                                 <div className="card-body p-4 flex-row items-center gap-4">
-                                    <Avatar user={user} />
+                                    <div className="relative shrink-0">
+                                        <Avatar user={user} />
+                                        {online[user._id] && <OnlineDot />}
+                                    </div>
                                     <div className="flex-1 min-w-0">
                                         <h2 className="font-semibold break-all">{user.firstName} {user.lastName}</h2>
                                         {user.username && <p className="text-sm opacity-70 break-all">@{user.username}</p>}

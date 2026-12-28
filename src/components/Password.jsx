@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { BASE_URL } from '../utils/baseurl'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import { addUser } from '../utils/userSlice'
+import { reconnectSocket } from '../utils/socket'
 import { isStrongPassword, PASSWORD_RULE } from '../utils/password'
 import AuthCard from './AuthCard'
 import Spinner from './Spinner'
@@ -57,6 +58,7 @@ const PasswordForm = ({ user }) => {
         ? "Password changed. You've been logged out on other devices."
         : "Password set. You can now also log in with your email.");
       dispatch(addUser({ ...user, ...res.data.user })); // the answer has no sprint record
+      reconnectSocket();
     } catch (err) {
       if (err.response?.data?.code === "CURRENT_PASSWORD_WRONG") {
         setCurrentError(getErrorMessage(err));

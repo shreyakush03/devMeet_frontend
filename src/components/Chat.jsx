@@ -1,16 +1,19 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, Navigate, useParams } from "react-router-dom";
 import Avatar from "./Avatar";
 import ChatComposer from "./ChatComposer";
 import ChatMessages from "./ChatMessages";
 import ErrorState from "./ErrorState";
+import OnlineDot from "./OnlineDot";
 import SafetyActions from "./SafetyActions";
 import Spinner from "./Spinner";
 import { addConnections } from "../utils/connectionsSlice";
 import { useChatMessages } from "../utils/useChatMessages";
 import { useLoad } from "../utils/useLoad";
 import { useMarkRead } from "../utils/useMarkRead";
+import { emitSocket } from "../utils/socket";
+import { usePresence, useTyping } from "../utils/useLiveStatus";
 
 const NotConnected = ({ message }) => (
     <div className="text-center my-6">
@@ -19,10 +22,13 @@ const NotConnected = ({ message }) => (
     </div>
 )
 
-const Conversation = ({ partner }) => {
+const Conversation = ({ partner, onForbidden }) => {
     const myId = useSelector((store) => store.user?._id);
     const { messages, error, retry, forbidden, send, ...older } = useChatMessages(partner._id);
     useMarkRead(partner._id, forbidden ? null : messages);
+    const typing = useTyping(partner._id);
+
+    useEffect(() => { if (forbidden) onForbidden(); }, [forbidden, onForbidden]);
 
     if (!messages) {
         if (forbidden) return <NotConnected message={forbidden} />;
@@ -34,7 +40,13 @@ const Conversation = ({ partner }) => {
             <ChatMessages messages={messages} myId={myId} partnerName={partner.firstName} {...older} />
             {forbidden
                 ? <NotConnected message={forbidden} />
-                : <ChatComposer partnerName={partner.firstName} onSend={send} />}
+                : (
+                    <>
+                        {/* always takes its line, so that nothing jumps */}
+                        <p role="status" className="h-4 shrink-0 text-xs opacity-70 truncate">{typing && `${partner.firstName} is typing…`}</p>
+                        <ChatComposer partnerName={partner.firstName} onSend={send} onType={() => emitSocket("typing", { userId: partner._id })} />
+                    </>
+                )}
         </>
     )
 }
@@ -45,6 +57,10 @@ const ChatView = ({ userId }) => {
     const partner = connections?.find((user) => user?._id === userId);
     const hidden = useSelector((store) => Boolean(store.hidden[userId]));
     const { error, retry } = useLoad("/user/connection", addConnections, !partner && !hidden);
+
+    const [closed, setClosed] = useState(false); // the server says we are no longer connected
+    const close = useCallback(() => setClosed(true), []);
+    const online = usePresence(partner && !closed ? [userId] : []);
 
     // the list we came from may have been scrolled down
     useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -65,14 +81,17 @@ const ChatView = ({ userId }) => {
                 <Link to="/connections" className="btn btn-ghost btn-sm btn-circle" aria-label="Back to connections">
                     <span aria-hidden="true">&larr;</span>
                 </Link>
-                <Avatar user={partner} className="w-10 h-10" />
+                <div className="relative shrink-0">
+                    <Avatar user={partner} className="w-10 h-10" />
+                    {!closed && online[userId] && <OnlineDot />}
+                </div>
                 <div className="flex-1 min-w-0">
                     <h1 className="font-semibold truncate">{partner.firstName} {partner.lastName}</h1>
                     {partner.username && <p className="text-sm opacity-70 truncate">@{partner.username}</p>}
                 </div>
                 <SafetyActions user={partner} connected />
             </div>
-            <Conversation partner={partner} />
+            <Conversation partner={partner} onForbidden={close} />
         </div>
     )
 }

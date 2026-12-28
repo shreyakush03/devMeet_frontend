@@ -1,16 +1,25 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getErrorMessage } from "../utils/getErrorMessage";
 
 const MAX_LENGTH = 2000; // same as the server
 const COUNTER_FROM = 1800;
+const TYPING_EVERY_MS = 2000;
 
-const ChatComposer = ({ partnerName, onSend }) => {
+const ChatComposer = ({ partnerName, onSend, onType }) => {
+    const typedAt = useRef(0);
     const [draft, setDraft] = useState("");
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
 
     const text = draft.trim();
     const canSend = !sending && text.length > 0 && text.length <= MAX_LENGTH;
+
+    const change = (event) => {
+        setDraft(event.target.value);
+        if (!event.target.value.trim() || Date.now() - typedAt.current < TYPING_EVERY_MS) return;
+        typedAt.current = Date.now();
+        onType();
+    };
 
     const submit = async () => {
         if (!canSend) return;
@@ -47,7 +56,7 @@ const ChatComposer = ({ partnerName, onSend }) => {
                     aria-label={`Message to ${partnerName}`}
                     placeholder="Write a message"
                     value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
+                    onChange={change}
                     onKeyDown={handleKeyDown} />
                 <button type="submit" className="btn btn-primary" disabled={!canSend}>
                     {sending ? "Sending..." : "Send"}
