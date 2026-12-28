@@ -16,3 +16,8 @@ If you are developing a production application, we recommend using TypeScript wi
 1. `npm install`
 2. Copy `.env.example` to `.env`. `VITE_BACKEND_API_URL` is the backend address (when empty: `http://localhost:7777` on localhost, `/api` elsewhere). `VITE_GOOGLE_CLIENT_ID` turns on "Continue with Google" (hidden when empty); add the frontend's origin to that client's authorised JavaScript origins in Google Cloud.
 3. `npm run dev`. Restart it after changing `.env`.
+
+## Put it online
+
+The backend builds and serves this site, so both share one address. The steps are in `DEPLOY.md` in the
+backend repository. After a push to `main` here, click **Manual Deploy** on Render to publish it.
